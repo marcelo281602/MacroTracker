@@ -286,6 +286,33 @@ le = await lastEntry();
 check('Per-100 g label scaled to 40 g (180 kcal, 4 g protein)', Math.round(le.kcal) === 180 && Math.round(le.p) === 4, `${le.kcal} ${le.p}`);
 await click('.sheet-head [data-act="close-sheet"]');
 
+// 10e. Food list covers local fish; Quick add auto-fills from name + grams
+await wait(400);
+await click('.actions [data-act="log"]');
+await type('#log-q', 'galunggong');
+await wait(200);
+check('Search finds galunggong (Tagalog name)', (await text()).includes('Galunggong (round scad), fried'));
+await click('[data-act="log-clear"]');
+await click('#log-tabs [data-act="log-tab"][data-tab="quick"]');
+await type('[data-form="quick"] [name=name]', 'bangus');
+await page.waitForSelector('[data-act="nf-use"][data-id="x-bangus-milkfish-fried"]');
+await click('[data-act="nf-use"][data-id="x-bangus-milkfish-fried"]');
+await type('[data-form="quick"] [name=grams]', 50);
+await wait(150);
+const qv = await page.$$eval('[data-form="quick"] [name=kcal],[data-form="quick"] [name=p],[data-form="quick"] [name=c],[data-form="quick"] [name=f]', (els) => els.map((el) => el.value));
+check('Quick add: 50 g fried bangus fills 115 kcal / 12 P / 0 C / 7.5 F', qv.join('|') === '115|12|0|7.5', qv.join('|'));
+await shot('quickadd-autofill');
+await click('[data-form="quick"] [type=submit]');
+le = await lastEntry();
+check('Quick add logged as 50 g bangus', le.serving === '50 g' && Math.round(le.kcal) === 115 && le.g === 50, `${le.name} ${le.serving} ${le.kcal}`);
+// Online packaged-food lookup (needs internet; reported, not required)
+await click('#log-tabs [data-act="log-tab"][data-tab="recent"]');
+await type('#log-q', 'nutella');
+await page.waitForFunction(() => { const b = document.querySelector('#off-box'); return b && !/Searching/.test(b.textContent) && b.textContent.trim().length > 0; }, { timeout: 15000 }).catch(() => {});
+const offBox = await page.$eval('#off-box', (el) => el.textContent.trim()).catch(() => '');
+console.log(`INFO  Open Food Facts lookup: ${offBox.slice(0, 120) || '(no response)'}`);
+await click('.sheet-head [data-act="close-sheet"]');
+
 // 11. Desktop layout + dark mode
 await page.setViewport({ width: 1280, height: 900, deviceScaleFactor: 1 });
 await page.goto(BASE + '#today', { waitUntil: 'networkidle0' });
@@ -297,7 +324,9 @@ await page.reload({ waitUntil: 'networkidle0' });
 await shot('today-mobile-dark', { fullPage: true });
 await click('[data-act="toggle-theme"]');
 
-check('No console or page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
+// Open Food Facts can answer 503 when its free search is busy; that is shown to the user, not an app error.
+const appErrors = errors.filter((m) => !/status of (503|429)/.test(m));
+check('No console or page errors', appErrors.length === 0, appErrors.slice(0, 3).join(' | '));
 await browser.close();
 const failed = results.filter((r) => !r.ok).length;
 console.log(`\n${results.length - failed}/${results.length} checks passed`);

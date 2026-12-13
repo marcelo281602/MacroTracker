@@ -16,6 +16,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preload" href="fonts/inter-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
 <script src="config.js"></script>
+<script src="foods.js"></script>
 <style>
 @font-face{font-family:"InterVar";src:url("fonts/inter-latin-wght.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
 
@@ -476,6 +477,9 @@ body.sheet-open #toast.show{transform:none}
 .nf-label{width:100%;font-size:.75rem;font-weight:650;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3)}
 .nf-suggest .chip{height:auto;min-height:40px;padding:6px var(--s3);text-align:left;white-space:normal}
 .nf-suggest .chip.on{background:var(--primary-bg);color:var(--primary-ink);box-shadow:none}
+.off-chips{display:contents}
+.off-status{width:100%;font-size:.8125rem;color:var(--ink-3)}
+.off-box .off-status{padding:var(--s2) 0}
 .nf-source{font-size:.8125rem;color:var(--ink-2);margin-top:calc(var(--s2) * -1)}
 .pace{display:flex;flex-direction:column;gap:var(--s3);padding:var(--s4) var(--s5);border-radius:20px;background:var(--btn-bg);box-shadow:inset 0 0 0 1px var(--btn-border);animation:viewIn 360ms var(--ease-out) both}
 .pace-h{font-weight:650}.pace-h span{font-weight:500;color:var(--ink-2);font-size:.875rem;margin-left:4px}
@@ -680,12 +684,13 @@ let account = null;
 try { account = JSON.parse(localStorage.getItem(ACCOUNT_KEY) || 'null'); } catch { account = null; }
 let S = null;
 const dataKey = () => `macros:data:${account.sub}`;
-const blankState = () => ({ v: 1, onboarded: false, profile: null, targets: null, days: {}, customFoods: [], savedMeals: [], fasting: { active: null, history: [], plan: 16, notified: false } });
+const blankState = () => ({ v: 1, onboarded: false, profile: null, targets: null, days: {}, customFoods: [], foodCache: [], savedMeals: [], fasting: { active: null, history: [], plan: 16, notified: false } });
 function load() {
   let raw = null;
   try { raw = JSON.parse(localStorage.getItem(dataKey()) || 'null'); } catch { raw = null; }
   S = Object.assign(blankState(), raw || {});
   S.fasting = Object.assign(blankState().fasting, S.fasting || {});
+  if (!Array.isArray(S.foodCache)) S.foodCache = [];
 }
 function save() {
   try { localStorage.setItem(dataKey(), JSON.stringify(S)); }
@@ -734,6 +739,15 @@ function calcTargets(p) {
   const fat = Math.round((kcal * 0.27) / 9);
   const carbs = Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4));
   return { kcal, protein, carbs, fat, bmr: Math.round(bmr), tdee: Math.round(tdee), pace, delta, floored, floor };
+}
+const slugify = (t) => String(t).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+{
+  const have = new Set(FOODS.map((f) => f.name.toLowerCase()));
+  (window.FOOD_DB || []).forEach(([name, alias, kcal, pr, cb, ft, label, g]) => {
+    if (have.has(name.toLowerCase())) return;
+    const k = (g || 100) / 100;
+    FOODS.push({ id: 'x-' + slugify(name), name, alias, serving: label ? `${label} (≈${g} g)` : '100 g', g: g || 100, kcal: kcal * k, p: pr * k, c: cb * k, f: ft * k });
+  });
 }
 const dayEntries = (k) => (S.days[k] && S.days[k].entries) || [];
 const sumEntries = (es) => es.reduce((t, e) => { const s = e.servings || 1; t.kcal += e.kcal * s; t.p += e.p * s; t.c += e.c * s; t.f += e.f * s; return t; }, { kcal: 0, p: 0, c: 0, f: 0 });
@@ -793,17 +807,26 @@ function recentFoods(limit = 30) {
   }
   return out;
 }
-function searchFoods(q) {
-  const toks = q.toLowerCase().split(/\s+/).filter(Boolean);
-  if (!toks.length) return [];
-  const pool = [
+function foodPool() {
+  return [
     ...S.customFoods.map((f) => ({ ...f, src: 'mine' })),
+    ...S.foodCache.map((f) => ({ ...f, src: 'cache' })),
     ...FOODS.map((f) => ({ ...f, src: 'db' })),
   ];
-  return pool
-    .map((f) => { const n = f.name.toLowerCase(); if (!toks.every((t) => n.includes(t))) return null; return { f, rank: (n.startsWith(toks[0]) ? 0 : 1) + (f.src === 'mine' ? -0.5 : 0) }; })
-    .filter(Boolean).sort((a, b) => a.rank - b.rank || a.f.name.localeCompare(b.f.name)).slice(0, 40).map((x) => x.f);
 }
+function matchFoods(q, limit = 40, needGrams = false) {
+  const toks = q.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!toks.length) return [];
+  return foodPool()
+    .map((f) => {
+      if (needGrams && !f.g) return null;
+      const n = f.name.toLowerCase(), hay = `${n} ${(f.alias || '').toLowerCase()}`;
+      if (!toks.every((t) => hay.includes(t))) return null;
+      return { f, rank: (n.startsWith(toks[0]) ? 0 : n.includes(toks[0]) ? 1 : 2) + (f.src === 'mine' ? -0.6 : f.src === 'cache' ? -0.3 : 0) };
+    })
+    .filter(Boolean).sort((a, b) => a.rank - b.rank || a.f.name.length - b.f.name.length).slice(0, limit).map((x) => x.f);
+}
+const searchFoods = (q) => matchFoods(q, 40);
 
 /* =========================================================
    Theme
@@ -1533,6 +1556,7 @@ function sheetTo(target, velocity, done) {
 function closeSheet(velocity = 0) {
   if (!sheet || sheet.closing) return;
   const s = sheet; s.closing = true;
+  $('#app').inert = false; $('#dock').inert = false; document.body.classList.remove('sheet-open'); s.scrim.style.pointerEvents = 'none';
   const finish = () => { if (sheet !== s) return; $('#sheet-root').innerHTML = ''; sheet = null; $('#app').inert = false; $('#dock').inert = false; document.body.classList.remove('sheet-open'); if (s.opener && document.contains(s.opener)) s.opener.focus({ preventScroll: true }); };
   if (reduceMotion.matches) { s.el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150 }).onfinish = finish; return; }
   s.h = s.el.getBoundingClientRect().height;
@@ -1630,7 +1654,53 @@ function foodRow(f, src, id) {
   return `<li class="food"><button type="button" class="food-main" data-act="food-detail" data-src="${src}" data-id="${esc(id)}"><span class="food-name">${esc(f.name)}</span><span class="food-meta">${esc(f.serving)} · ${r0(f.kcal)} kcal · P ${g1(f.p)} · C ${g1(f.c)} · F ${g1(f.f)}</span></button>
     <button type="button" class="add-btn" data-act="quick-log" data-src="${src}" data-id="${esc(id)}" aria-label="Add one serving of ${esc(f.name)} to ${slotLabel(logCtx.slot)}">${ic('plus')}</button></li>`;
 }
-const POPULAR = ['rice', 'egg-boiled', 'chicken-adobo', 'pandesal', 'banana', 'chicken-breast', 'sinigang', 'tapsilog', 'coffee-3in1', 'pancit-canton', 'tilapia', 'greek-yogurt'];
+const offMemo = new Map();
+let offTimer = 0;
+async function offSearch(q) {
+  const key = q.trim().toLowerCase();
+  if (offMemo.has(key)) return offMemo.get(key);
+  const ctrl = new AbortController(); const tm = setTimeout(() => ctrl.abort(), 7000);
+  try {
+    const url = `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(key)}&search_simple=1&action=process&json=1&page_size=12&fields=code,product_name,brands,nutriments`;
+    const r = await fetch(url, { signal: ctrl.signal });
+    if (!r.ok) { const e = new Error('off'); e.status = r.status; throw e; }
+    const j = await r.json();
+    const out = (j.products || []).map((pr) => {
+      const n = pr.nutriments || {};
+      const kcal = n['energy-kcal_100g'] != null ? Number(n['energy-kcal_100g']) : n.energy_100g != null ? Number(n.energy_100g) / 4.184 : NaN;
+      if (!pr.product_name || !Number.isFinite(kcal)) return null;
+      const brand = (pr.brands || '').split(',')[0].trim();
+      return { id: 'off-' + pr.code, name: brand && !pr.product_name.toLowerCase().includes(brand.toLowerCase()) ? `${pr.product_name} · ${brand}` : pr.product_name, serving: '100 g', g: 100, kcal, p: Number(n.proteins_100g) || 0, c: Number(n.carbohydrates_100g) || 0, f: Number(n.fat_100g) || 0, src: 'off' };
+    }).filter(Boolean).slice(0, 8);
+    offMemo.set(key, out);
+    return out;
+  } finally { clearTimeout(tm); }
+}
+// Debounced lookup; renders into `box` only if the query hasn't changed meanwhile.
+// Open Food Facts allows about 10 searches a minute, so only ask it when the built-in list has little to offer.
+function offLookup(q, box, render) {
+  clearTimeout(offTimer);
+  const query = q.trim();
+  if (!box) return;
+  if (query.length < 3 || !navigator.onLine || matchFoods(query, 3).length >= 3) { box.innerHTML = ''; box.dataset.q = query; return; }
+  box.innerHTML = `<p class="off-status">Searching packaged foods…</p>`;
+  offTimer = setTimeout(async () => {
+    try {
+      const res = await offSearch(query);
+      if (!document.contains(box) || box.dataset.q !== query) return;
+      logCtx.off = res;
+      box.innerHTML = res.length ? render(res) : `<p class="off-status">No packaged foods found online.</p>`;
+    } catch (err) { if (document.contains(box) && box.dataset.q === query) box.innerHTML = `<p class="off-status">${err && (err.status === 503 || err.status === 429) ? 'Online search is busy. Try again in a minute.' : "Couldn't reach the online food database."}</p>`; }
+  }, 800);
+  box.dataset.q = query;
+}
+function cacheFood(f) {
+  if (!f || !String(f.id || '').startsWith('off-')) return;
+  const keep = { id: f.id, name: f.name, serving: f.serving, g: f.g, kcal: f.kcal, p: f.p, c: f.c, f: f.f };
+  S.foodCache = [keep, ...S.foodCache.filter((x) => x.id !== f.id)].slice(0, 300);
+  save();
+}
+const POPULAR = ['rice', 'egg-boiled', 'chicken-adobo', 'x-galunggong-round-scad-fried', 'x-bangus-milkfish-fried', 'pandesal', 'banana', 'chicken-breast', 'sinigang', 'tapsilog', 'coffee-3in1', 'pancit-canton', 'tilapia', 'greek-yogurt'];
 function logListHtml() {
   const slot = slotLabel(logCtx.slot);
   if (logCtx.q.trim()) {
@@ -1638,7 +1708,8 @@ function logListHtml() {
     const meals = S.savedMeals.filter((m) => m.name.toLowerCase().includes(logCtx.q.trim().toLowerCase()));
     return `${meals.length ? `<div class="section-title">Saved meals</div><ul class="food-list">${meals.map(savedMealRow).join('')}</ul>` : ''}
       ${res.length ? `<div class="section-title">Foods</div><ul class="food-list">${res.map((f) => foodRow(f, f.src, f.id)).join('')}</ul>` : ''}
-      ${!res.length && !meals.length ? `<div class="note">No match for “${esc(logCtx.q)}”. Try a simpler word, or <button type="button" class="link" data-act="log-tab" data-tab="mine" data-create="1">create this food</button>.</div>` : `<button type="button" class="link link--sm" data-act="log-tab" data-tab="mine" data-create="1">Can't find it? Create a food</button>`}`;
+      <div id="off-box" class="off-box"></div>
+      ${!res.length && !meals.length ? `<div class="note">No match for “${esc(logCtx.q)}”. Try a simpler word, or <button type="button" class="link" data-act="log-tab" data-tab="mine" data-create="1">create this food</button>.</div>` : `<button type="button" class="link link--sm" data-act="log-tab" data-tab="quick">Not listed? Quick add with your own numbers</button>`}`;
   }
   switch (logCtx.tab) {
     case 'recent':
@@ -1648,11 +1719,13 @@ function logListHtml() {
     case 'saved':
       return S.savedMeals.length ? `<ul class="food-list">${S.savedMeals.map(savedMealRow).join('')}</ul>` : `<div class="note"><b>No saved meals yet.</b> After you log a meal, tap <b>Save as meal</b> under it on the Today screen. Then you can add the whole meal in one tap.</div>`;
     case 'quick':
-      return `<form class="form" data-form="quick" novalidate>
-        <p class="muted" style="font-size:.875rem">Know the calories but not the details? Add them here.</p>
-        <label class="field"><span>Calories (kcal)</span><input name="kcal" inputmode="numeric" placeholder="e.g. 350" required enterkeyhint="done"><span class="err" hidden>Enter the calories, between 1 and 5000.</span></label>
-        <div class="grid3"><label class="field"><span>Protein g</span><input name="p" inputmode="decimal" placeholder="optional"></label><label class="field"><span>Carbs g</span><input name="c" inputmode="decimal" placeholder="optional"></label><label class="field"><span>Fat g</span><input name="f" inputmode="decimal" placeholder="optional"></label></div>
-        <div class="grid2"><label class="field"><span>Name</span><input name="name" placeholder="Quick add" autocomplete="off"></label><label class="field"><span>Weight (g)</span><input name="grams" inputmode="decimal" placeholder="optional"></label></div>
+      return `<form class="form" data-form="quick" data-autofill novalidate>
+        <p class="muted" style="font-size:.875rem">Type what you ate and its weight. Pick a match and the numbers fill in, or type them yourself.</p>
+        <label class="field"><span>Food</span><input name="name" placeholder="e.g. galunggong, bangus, rice" autocomplete="off" enterkeyhint="next"></label>
+        <div class="nf-suggest" data-suggest aria-live="polite"></div>
+        <label class="field"><span>Weight (g)</span><input name="grams" inputmode="decimal" placeholder="e.g. 50" autocomplete="off"></label>
+        <p class="nf-source" data-source hidden></p>
+        <div class="grid2"><label class="field"><span>Calories (kcal)</span><input name="kcal" inputmode="decimal" placeholder="e.g. 350" required><span class="err" hidden>Enter the calories, between 1 and 5000.</span></label><label class="field"><span>Protein g</span><input name="p" inputmode="decimal" placeholder="optional"></label><label class="field"><span>Carbs g</span><input name="c" inputmode="decimal" placeholder="optional"></label><label class="field"><span>Fat g</span><input name="f" inputmode="decimal" placeholder="optional"></label></div>
         <button type="submit" class="btn btn--primary btn--block">${ic('zap')}Add to ${slot}</button></form>`;
     case 'mine':
       return `${logCtx.createOpen ? newFoodForm() : `<button type="button" class="btn btn--block" data-act="log-tab" data-tab="mine" data-create="1">${ic('plus')}Create a food</button>`}
@@ -1663,44 +1736,43 @@ function logListHtml() {
 const nf = { base: null, baseName: '' };
 function newFoodForm() {
   nf.base = null; nf.baseName = '';
-  return `<form class="form" data-form="newfood" novalidate>
+  return `<form class="form" data-form="newfood" data-autofill novalidate>
     <label class="field"><span>Name</span><input name="name" required placeholder="e.g. Rice, protein bar" value="${esc(logCtx.q)}" autocomplete="off"><span class="err" hidden>Give the food a name.</span></label>
-    <div id="nf-suggest" class="nf-suggest" aria-live="polite"></div>
+    <div class="nf-suggest" data-suggest aria-live="polite"></div>
     <div class="grid2">
       <label class="field"><span>Weight (g)</span><input name="grams" inputmode="decimal" placeholder="e.g. 50" autocomplete="off" required><span class="err" hidden>Enter the weight in grams.</span><small>The weight these numbers are for</small></label>
       <label class="field"><span>Serving name</span><input name="serving" placeholder="e.g. 1 bar" autocomplete="off"></label>
     </div>
-    <p id="nf-source" class="nf-source" hidden></p>
+    <p class="nf-source" data-source hidden></p>
     <div class="grid2"><label class="field"><span>Calories (kcal)</span><input name="kcal" inputmode="decimal" required><span class="err" hidden>Enter calories.</span></label><label class="field"><span>Protein g</span><input name="p" inputmode="decimal"></label><label class="field"><span>Carbs g</span><input name="c" inputmode="decimal"></label><label class="field"><span>Fat g</span><input name="f" inputmode="decimal"></label></div>
     <label class="check"><input type="checkbox" name="per100"> These numbers are per 100 g (from the label)</label>
     <label class="check"><input type="checkbox" name="lognow" checked> Also add it to ${slotLabel(logCtx.slot)} now</label>
     <button type="submit" class="btn btn--primary btn--block">Save food</button></form>`;
-}
-function nfMatches(q) {
-  const toks = q.toLowerCase().split(/\s+/).filter(Boolean);
-  if (!toks.length) return [];
-  return [...S.customFoods.map((f) => ({ ...f, src: 'mine' })), ...FOODS.map((f) => ({ ...f, src: 'db' }))]
-    .filter((f) => f.g && toks.every((t) => f.name.toLowerCase().includes(t))).slice(0, 4);
 }
 function nfRecalc(form) {
   const w = num(form.elements.grams.value);
   if (!nf.base || !(w > 0)) return;
   const set = (n, v) => { form.elements[n].value = n === 'kcal' ? String(Math.round(v)) : g1(v); };
   set('kcal', nf.base.kcal * w); set('p', nf.base.p * w); set('c', nf.base.c * w); set('f', nf.base.f * w);
-  form.elements.per100.checked = false;
-  const src = $('#nf-source', form); src.hidden = false; src.textContent = `Calculated for ${g1(w)} g from ${nf.baseName}. You can still edit the numbers.`;
+  if (form.elements.per100) form.elements.per100.checked = false;
+  const src = $('[data-source]', form); src.hidden = false; src.textContent = `Calculated for ${g1(w)} g from ${nf.baseName}. You can still edit the numbers.`;
 }
-function mountNewFood(el) {
-  const form = $('[data-form="newfood"]', el); if (!form) return;
-  const box = $('#nf-suggest', form);
+const suggestChip = (f) => `<button type="button" class="chip${nf.baseName === f.name ? ' on' : ''}" data-act="nf-use" data-src="${f.src}" data-id="${esc(f.id)}">${esc(f.name)} <small>${r0((f.kcal / f.g) * 100)} kcal/100 g</small></button>`;
+function mountAutofill(el) {
+  const form = $('form[data-autofill]', el); if (!form || form.dataset.bound) return;
+  form.dataset.bound = '1';
+  nf.base = null; nf.baseName = '';
+  const box = $('[data-suggest]', form);
   const suggest = () => {
-    const m = nfMatches(form.elements.name.value);
-    box.innerHTML = m.length ? `<span class="nf-label">Fill in from</span>${m.map((f) => `<button type="button" class="chip${nf.baseName === f.name ? ' on' : ''}" data-act="nf-use" data-src="${f.src}" data-id="${esc(f.id)}">${esc(f.name)} <small>${r0((f.kcal / f.g) * 100)} kcal/100 g</small></button>`).join('')}` : '';
+    const q = form.elements.name.value;
+    const m = matchFoods(q, 5, true);
+    box.innerHTML = `${m.length ? `<span class="nf-label">Fill in from</span>${m.map(suggestChip).join('')}` : ''}<div class="off-chips"></div>`;
+    offLookup(q, $('.off-chips', box), (res) => `<span class="nf-label">Packaged foods · Open Food Facts</span>${res.map((f) => suggestChip({ ...f, src: 'off' })).join('')}`);
   };
   form.elements.name.addEventListener('input', suggest);
   form.elements.grams.addEventListener('input', () => nfRecalc(form));
-  ['kcal', 'p', 'c', 'f'].forEach((n) => form.elements[n].addEventListener('input', () => { if (nf.base) { nf.base = null; nf.baseName = ''; const src = $('#nf-source', form); src.hidden = false; src.textContent = 'Entered by hand.'; suggest(); } }));
-  suggest();
+  ['kcal', 'p', 'c', 'f'].forEach((n) => form.elements[n].addEventListener('input', () => { if (nf.base) { nf.base = null; nf.baseName = ''; const src = $('[data-source]', form); src.hidden = false; src.textContent = 'Entered by hand.'; $$('[data-act="nf-use"]', form).forEach((c) => c.classList.remove('on')); } }));
+  if (form.elements.name.value) suggest();
 }
 function savedMealRow(m) {
   const t = sumEntries(m.items);
@@ -1708,7 +1780,7 @@ function savedMealRow(m) {
     <button type="button" class="add-btn" data-act="log-saved" data-id="${m.id}" aria-label="Add ${esc(m.name)} to ${slotLabel(logCtx.slot)}">${ic('plus')}</button></li>`;
 }
 function mountLog(el) {
-  mountNewFood(el);
+  mountAutofill(el);
   const q = $('#log-q', el);
   if (!q) return;
   q.addEventListener('input', () => {
@@ -1716,12 +1788,17 @@ function mountLog(el) {
     $('#log-tabs', el).hidden = !!logCtx.q.trim();
     $('.search-clear', el).hidden = !logCtx.q;
     $('#log-list', el).innerHTML = logListHtml();
+    offLookup(logCtx.q, $('#off-box', el), (res) => `<div class="section-title">Packaged foods · Open Food Facts</div><ul class="food-list">${res.map((f) => foodRow(f, 'off', f.id)).join('')}</ul>`);
+    mountAutofill(el);
   });
+  if (logCtx.q.trim()) offLookup(logCtx.q, $('#off-box', el), (res) => `<div class="section-title">Packaged foods · Open Food Facts</div><ul class="food-list">${res.map((f) => foodRow(f, 'off', f.id)).join('')}</ul>`);
 }
 function findFood(src, id) {
   if (src === 'db') return FOODS.find((f) => f.id === id);
   if (src === 'mine') return S.customFoods.find((f) => f.id === id);
   if (src === 'recent') return logCtx.recent[Number(id)];
+  if (src === 'cache') return S.foodCache.find((f) => f.id === id);
+  if (src === 'off') return (logCtx.off || []).find((f) => f.id === id);
   return null;
 }
 function macroGrid(f, s) {
@@ -1767,7 +1844,7 @@ const openDetail = (f, mode) => openSheet(foodDetailHtml(f, mode), { label: f.na
 // An entry logged by weight is stored as "<n> g" with values for exactly that weight.
 function byWeight(f, servings) {
   const grams = Math.round(servings * f.g * 10) / 10;
-  return { ...f, serving: `${g1(grams)} g`, g: grams, kcal: f.kcal * servings, p: f.p * servings, c: f.c * servings, f: f.f * servings };
+  return { ...f, id: f.id, serving: `${g1(grams)} g`, g: grams, kcal: f.kcal * servings, p: f.p * servings, c: f.c * servings, f: f.f * servings };
 }
 const STEPS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
 function stepServings(dir) {
@@ -1780,6 +1857,7 @@ function stepServings(dir) {
   haptic(4);
 }
 function logFood(f, servings = 1) {
+  cacheFood(f);
   const day = logDay(), slot = logCtx.slot;
   const ids = addEntries(day, [{ ...f, servings, slot }]);
   toast(`Added ${f.name} to ${slotLabel(slot)}`, { undo: () => removeEntries(day, ids) });
@@ -1875,14 +1953,17 @@ const ACTIONS = {
     const q = logCtx.q; logCtx.q = '';
     openSheet(logHtml(), { label: 'Log food', onMount: mountLog });
     if (logCtx.createOpen) { const n = $('[data-form="newfood"] [name=name]', sheet.el); if (n) { n.value = q; n.dispatchEvent(new Event('input')); n.focus(); } }
+    else if (logCtx.tab === 'quick') { const n = $('[data-form="quick"] [name=name]', sheet.el); if (n && q) { n.value = q; n.dispatchEvent(new Event('input')); } }
   },
   'food-detail': (b) => { const f = findFood(b.dataset.src, b.dataset.id); if (!f) return; logCtx.food = f; logCtx.servings = 1; logCtx.unit = (localStorage.getItem(UNIT_KEY) || 'g') === 'g' && f.g ? 'g' : 'srv'; openDetail(f, 'add'); },
   'log-back': () => openSheet(logHtml(), { label: 'Log food', onMount: mountLog }),
   'nf-use': (b) => {
     const f = findFood(b.dataset.src, b.dataset.id), form = b.closest('form'); if (!f || !f.g) return;
+    cacheFood(f);
     nf.base = { kcal: f.kcal / f.g, p: f.p / f.g, c: f.c / f.g, f: f.f / f.g }; nf.baseName = f.name;
     if (!(num(form.elements.grams.value) > 0)) form.elements.grams.value = String(f.g);
-    $$('#nf-suggest .chip', form).forEach((c) => c.classList.toggle('on', c === b));
+    if (form.dataset.form === 'quick' && !form.elements.name.value.trim()) form.elements.name.value = f.name;
+    $$('[data-act="nf-use"]', form).forEach((c) => c.classList.toggle('on', c === b));
     nfRecalc(form);
     form.elements.grams.focus(); form.elements.grams.select();
   },
@@ -2138,7 +2219,14 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 window.addEventListener('storage', (e) => { if (e.key && account && e.key === dataKey() && !sheet) { load(); render(); } });
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || IS_LOCAL)) {
-  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').then((r) => r.update()).catch(() => {}); });
+  let reloaded = false;
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloaded) return;
+    reloaded = true;
+    if (!sheet) location.reload();
+  });
 }
 document.title = `${CFG.appName} — Calorie & Macro Tracker`;
 render();

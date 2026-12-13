@@ -1,9 +1,10 @@
 // Offline app shell. Bump VERSION whenever a cached file changes.
-const VERSION = 'macros-v8';
+const VERSION = 'macros-v9';
 const SHELL = [
   './',
   './index.html',
   './config.js',
+  './foods.js',
   './manifest.webmanifest',
   './privacy.html',
   './terms.html',
@@ -38,15 +39,13 @@ self.addEventListener('fetch', (event) => {
 
   // Pages: network first (fresh when online), cached shell when offline or slow.
   if (req.mode === 'navigate') {
-    event.respondWith(
-      Promise.race([fetch(req), timeout(3500)])
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(VERSION).then((c) => c.put('./index.html', copy));
-          return res;
-        })
-        .catch(() => caches.match('./index.html')),
-    );
+    // The network copy is always saved when it arrives, even if the cached copy was shown first.
+    const network = fetch(req).then((res) => {
+      if (res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put('./index.html', copy)); }
+      return res;
+    });
+    event.waitUntil(network.catch(() => {}));
+    event.respondWith(Promise.race([network, timeout(3500)]).catch(() => caches.match('./index.html')));
     return;
   }
 
