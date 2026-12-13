@@ -95,10 +95,15 @@ await type('#log-q', 'rice');
 await page.waitForSelector('[data-act="quick-log"][data-id="rice"]');
 await page.click('[data-act="quick-log"][data-id="rice"]');
 await wait(200);
+const scoreNow = Number(await page.$eval('.gauge-num .num', (el) => el.textContent));
+// rice only, 205 kcal: 40*205/1350 + 30*4.3/109 + 15*44.5/136 + 15*0.4/41 = 6.1 + 1.2 + 4.9 + 0.1 = 12
+check('Score reflects real progress (one cup of rice = 12, not 60+)', scoreNow === 12, `score ${scoreNow}`);
 check('Quick log shows toast with Undo', (await page.$eval('#toast', (t) => t.classList.contains('show') && t.innerText.includes('Undo'))));
 await type('#log-q', 'adobo');
 await page.click('[data-act="food-detail"][data-id="chicken-adobo"]');
 await wait(150);
+check('Grams is the default unit (adobo has a typical weight)', !!(await page.$('[data-unit-panel="g"]:not([hidden]) #grams')));
+await click('[data-act="seg"][data-name="logUnit"][data-val="srv"]');
 await click('[data-act="step"][data-d="1"]'); // 1 → 1.25
 await click('[data-act="step"][data-d="1"]'); // → 1.5
 const srv = await page.$eval('#srv', (o) => o.textContent);
@@ -227,6 +232,9 @@ await click('.actions [data-act="log"]');
 await type('#log-q', 'white rice');
 await click('[data-act="food-detail"][data-id="rice"]');
 await click('[data-act="seg"][data-name="logUnit"][data-val="g"]');
+await click('[data-act="seg"][data-name="logUnit"][data-val="srv"]');
+check('Switching back to Servings hides the grams panel', !!(await page.$('[data-unit-panel="g"][hidden]')) && !!(await page.$('[data-unit-panel="srv"]:not([hidden])')) && (await page.$$('.sheet')).length === 1);
+await click('[data-act="seg"][data-name="logUnit"][data-val="g"]');
 await type('#grams', 50);
 await wait(150);
 check('Grams mode recalculates (50 g rice = 65 kcal)', (await page.$eval('#detail-macros', (e) => e.innerText)).includes('65'));
@@ -254,6 +262,8 @@ check('My food logged as "50 g"', le.name === 'Rice' && le.serving === '50 g' &&
 // 10d. Label values per 100 g are scaled to the weight
 await click('#log-list [data-act="log-tab"][data-tab="mine"][data-create="1"]');
 await type('[data-form="newfood"] [name=name]', 'Granola bar');
+await click('[data-form="newfood"] [type=submit]');
+check('My foods requires a weight', await page.$eval('[data-form="newfood"] [name=grams]', (el) => el.getAttribute('aria-invalid') === 'true'));
 await type('[data-form="newfood"] [name=grams]', 40);
 await type('[data-form="newfood"] [name=kcal]', 450);
 await type('[data-form="newfood"] [name=p]', 10);

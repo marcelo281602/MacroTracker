@@ -331,7 +331,7 @@ table.data th{font-weight:600;color:var(--c-ink2);border-top:0}
 /* ---------- Sheet ---------- */
 #sheet-root{position:relative;z-index:50}
 .scrim{position:fixed;inset:0;background:rgba(12,11,9,.38);opacity:0}
-.sheet{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:560px;max-height:min(90dvh,820px);display:flex;flex-direction:column;background:var(--sheet-bg);color:var(--ink);border-radius:28px 28px 0 0;box-shadow:var(--shadow-float);padding-bottom:env(safe-area-inset-bottom,0px);will-change:transform;outline:none;--c-ink:var(--ink);--c-ink2:var(--ink-2);--c-dash:var(--field-border);--c-track:var(--field-bg);--c-hi:var(--ink);--c-btn-ink:var(--primary-ink)}
+.sheet{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:560px;max-height:min(90dvh,820px);display:flex;flex-direction:column;background:var(--sheet-bg);color:var(--ink);border-radius:28px 28px 0 0;box-shadow:var(--shadow-float);padding-bottom:env(safe-area-inset-bottom,0px);outline:none;--c-ink:var(--ink);--c-ink2:var(--ink-2);--c-dash:var(--field-border);--c-track:var(--field-bg);--c-hi:var(--ink);--c-btn-ink:var(--primary-ink)}
 @media (min-width:760px){.sheet{bottom:16px;border-radius:28px}}
 .grab{flex:none;height:22px;display:grid;place-items:center;cursor:grab;touch-action:none}
 .grab span{width:40px;height:5px;border-radius:3px;background:var(--field-border)}
@@ -568,7 +568,17 @@ const PLANS = [12, 14, 16, 18, 20];
    Offline food list — typical values per serving (estimates).
    [id, name, serving, kcal, protein g, carbs g, fat g]
    ========================================================= */
-function gramsOf(serving) { const m = String(serving || '').match(/(\d+(?:\.\d+)?)\s*g\b/); return m ? Number(m[1]) : null; }
+function gramsOf(serving) { const m = String(serving || '').match(/(\d+(?:\.\d+)?)\s*(g|ml)\b/); return m ? Number(m[1]) : null; }
+// Typical weights for servings that don't state one (estimates; users can weigh and type their own).
+const TYPICAL_G = {
+  sinangag: 170, 'bread-wheat': 32, 'bread-white': 28, oats: 234, pasta: 140, banana: 118, saba: 90, apple: 182, mango: 165, papaya: 145,
+  'egg-boiled': 50, 'egg-fried': 46, 'chicken-adobo': 200, 'pork-adobo': 200, sinigang: 400, tinola: 400, tapsilog: 400, inasal: 200,
+  sisig: 180, 'kare-kare': 220, bistek: 200, menudo: 220, 'pancit-canton': 150, 'pancit-bihon': 150, lumpia: 100, siopao: 120,
+  'arroz-caldo': 300, champorado: 300, monggo: 240, pinakbet: 200, chopsuey: 200, laing: 200, 'ginataang-gulay': 220, kangkong: 150,
+  'spaghetti-pinoy': 300, 'fried-chicken': 130, burger: 120, fries: 115, pizza: 107, 'instant-noodles': 60, hotdog: 45, taho: 250,
+  turon: 70, 'halo-halo': 350, ensaymada: 80, puto: 40, bibingka: 120, biko: 90, salad: 70, broccoli: 156, avocado: 100,
+  'peanut-butter': 32, 'milk-whole': 244, 'milk-lowfat': 244, cheese: 21, coffee: 240, 'coffee-3in1': 20, oj: 248, 'milk-tea': 480,
+};
 const FOODS = [
   ['rice', 'White rice, cooked', '1 cup (158 g)', 205, 4.3, 44.5, 0.4],
   ['rice-brown', 'Brown rice, cooked', '1 cup (195 g)', 216, 5, 45, 1.8],
@@ -652,7 +662,7 @@ const FOODS = [
   ['oj', 'Orange juice', '1 cup', 112, 1.7, 26, 0.5],
   ['milk-tea', 'Milk tea with pearls', '16 oz', 400, 4, 70, 12],
   ['beer', 'Beer, regular', '1 bottle (330 ml)', 145, 1.5, 12, 0],
-].map(([id, name, serving, kcal, p, c, f]) => ({ id, name, serving, kcal, p, c, f, g: gramsOf(serving) }));
+].map(([id, name, serving, kcal, p, c, f]) => { const g = gramsOf(serving) || TYPICAL_G[id] || null; return { id, name, serving: gramsOf(serving) || !g ? serving : `${serving} (≈${g} g)`, kcal, p, c, f, g }; });
 
 /* =========================================================
    Account & storage (everything lives on the device)
@@ -728,21 +738,22 @@ function avgTotals(keys) {
   const n = logged.length || 1;
   return { t: { kcal: sum.kcal / n, p: sum.p / n, c: sum.c / n, f: sum.f / n }, n: logged.length };
 }
+// Each target scores by how far along you are: 50% of protein eaten = 50% of its points.
+// Going more than 10% over a target starts losing points, reaching zero at 50% over.
+function progressOf(v, tg) {
+  const r = v / Math.max(1, tg);
+  if (r <= 1) return r;
+  if (r <= 1.1) return 1;
+  return Math.max(0, 1 - (r - 1.1) / 0.4);
+}
 function score(k) {
   const es = dayEntries(k), g = S.targets;
   if (!g || !es.length) return null;
   const t = sumEntries(es);
-  const isToday = k === todayKey();
-  const lateEnough = new Date().getHours() >= 20;
-  const diff = (t.kcal - g.kcal) / g.kcal;
-  // Today, being under target before 8 pm is not penalised: dinner may still be coming.
-  const cal = (isToday && !lateEnough && diff < 0) ? 40 : 40 * (Math.abs(diff) <= 0.1 ? 1 : Math.max(0, 1 - (Math.abs(diff) - 0.1) / 0.4));
-  const pro = 30 * Math.min(1, t.p / Math.max(1, g.protein));
-  const over = (v, tg) => { const r = v / Math.max(1, tg); return r <= 1.1 ? 1 : Math.max(0, 1 - (r - 1.1) / 0.4); };
-  const carb = 10 * over(t.c, g.carbs), fat = 10 * over(t.f, g.fat);
-  const slots = ['breakfast', 'lunch', 'dinner'].filter((s) => es.some((e) => e.slot === s)).length;
-  const log = (10 * slots) / 3;
-  return { total: Math.round(cal + pro + carb + fat + log), parts: { cal, pro, carb, fat, log }, t };
+  const cal = 40 * progressOf(t.kcal, g.kcal);
+  const pro = 30 * Math.min(1, t.p / Math.max(1, g.protein)); // extra protein is never penalised
+  const carb = 15 * progressOf(t.c, g.carbs), fat = 15 * progressOf(t.f, g.fat);
+  return { total: Math.round(cal + pro + carb + fat), parts: { cal, pro, carb, fat }, t };
 }
 function avgScore(keys) {
   const s = keys.map(score).filter(Boolean);
@@ -1015,7 +1026,8 @@ function scoreMessage(sc, k, week) {
   const parts = [];
   if (left > 0) parts.push(`${r0(left)} kcal left for the day.`); else parts.push(`${r0(-left)} kcal over your goal.`);
   if (proteinLeft > 5) parts.push(`${r0(proteinLeft)} g protein to go: eggs, fish or tofu help.`); else parts.push('Protein goal reached.');
-  const title = sc.total >= 85 ? 'Right on track' : sc.total >= 65 ? 'On track' : 'Keep going';
+  const isOver = t.kcal > g.kcal * 1.1;
+  const title = isOver ? 'Over your calorie goal' : sc.total >= 90 ? 'Goals hit' : sc.total >= 70 ? 'Almost there' : sc.total >= 40 ? 'Building up' : 'Just getting started';
   return { title, text: parts.join(' ') };
 }
 function scoreCard(k, week) {
@@ -1491,7 +1503,11 @@ function openSheet(html, { label = '', onMount } = {}) {
   setTimeout(() => sheet && focusFirst(sheet.el), 60);
 }
 function setY(y) { if (!sheet) return; sheet.y = y; sheet.el.style.transform = `translate3d(0,${y}px,0)`; sheet.scrim.style.opacity = String(clamp(1 - y / Math.max(1, sheet.h), 0, 1)); }
-function sheetTo(target, velocity, done) { sheet.anim && sheet.anim.stop(); sheet.anim = spring({ from: sheet.y, to: target, velocity, response: 0.38, damping: 1, onUpdate: setY, onDone: done }); }
+function sheetTo(target, velocity, done) {
+  sheet.anim && sheet.anim.stop();
+  const el = sheet.el; el.style.willChange = 'transform';
+  sheet.anim = spring({ from: sheet.y, to: target, velocity, response: 0.38, damping: 1, onUpdate: setY, onDone: () => { el.style.willChange = ''; if (target === 0) el.style.transform = 'none'; done && done(); } });
+}
 function closeSheet(velocity = 0) {
   if (!sheet || sheet.closing) return;
   const s = sheet; s.closing = true;
@@ -1558,6 +1574,7 @@ function toast(msg, { undo = null } = {}) {
 /* =========================================================
    Logging
    ========================================================= */
+const UNIT_KEY = 'macros:unit';
 const logCtx = { slot: 'lunch', day: null, tab: 'recent', q: '', recent: [], food: null, servings: 1 };
 const logDay = () => logCtx.day || ui.dayKey || todayKey();
 function addEntries(day, items) {
@@ -1613,7 +1630,7 @@ function logListHtml() {
         <p class="muted" style="font-size:.875rem">Know the calories but not the details? Add them here.</p>
         <label class="field"><span>Calories (kcal)</span><input name="kcal" inputmode="numeric" placeholder="e.g. 350" required enterkeyhint="done"><span class="err" hidden>Enter the calories, between 1 and 5000.</span></label>
         <div class="grid3"><label class="field"><span>Protein g</span><input name="p" inputmode="decimal" placeholder="optional"></label><label class="field"><span>Carbs g</span><input name="c" inputmode="decimal" placeholder="optional"></label><label class="field"><span>Fat g</span><input name="f" inputmode="decimal" placeholder="optional"></label></div>
-        <label class="field"><span>Name</span><input name="name" placeholder="Quick add" autocomplete="off"></label>
+        <div class="grid2"><label class="field"><span>Name</span><input name="name" placeholder="Quick add" autocomplete="off"></label><label class="field"><span>Weight (g)</span><input name="grams" inputmode="decimal" placeholder="optional"></label></div>
         <button type="submit" class="btn btn--primary btn--block">${ic('zap')}Add to ${slot}</button></form>`;
     case 'mine':
       return `${logCtx.createOpen ? newFoodForm() : `<button type="button" class="btn btn--block" data-act="log-tab" data-tab="mine" data-create="1">${ic('plus')}Create a food</button>`}
@@ -1628,7 +1645,7 @@ function newFoodForm() {
     <label class="field"><span>Name</span><input name="name" required placeholder="e.g. Rice, protein bar" value="${esc(logCtx.q)}" autocomplete="off"><span class="err" hidden>Give the food a name.</span></label>
     <div id="nf-suggest" class="nf-suggest" aria-live="polite"></div>
     <div class="grid2">
-      <label class="field"><span>Weight (g)</span><input name="grams" inputmode="decimal" placeholder="e.g. 50" autocomplete="off"><small>Leave empty if you don't weigh it</small></label>
+      <label class="field"><span>Weight (g)</span><input name="grams" inputmode="decimal" placeholder="e.g. 50" autocomplete="off" required><span class="err" hidden>Enter the weight in grams.</span><small>The weight these numbers are for</small></label>
       <label class="field"><span>Serving name</span><input name="serving" placeholder="e.g. 1 bar" autocomplete="off"></label>
     </div>
     <p id="nf-source" class="nf-source" hidden></p>
@@ -1689,16 +1706,15 @@ function macroGrid(f, s) {
   return `<div class="macro-grid">${[['kcal', f.kcal], ['Protein', f.p], ['Carbs', f.c], ['Fat', f.f]].map(([l, v], i) => `<div><b>${i ? g1(v * s) : r0(v * s)}${i ? '<small>g</small>' : ''}</b><span>${i ? l : 'kcal'}</span></div>`).join('')}</div>`;
 }
 function foodDetailHtml(f, mode) {
-  const s = logCtx.servings, grams = logCtx.unit === 'g' && f.g;
+  const s = logCtx.servings, grams = logCtx.unit === 'g' && !!f.g;
   logCtx.mode = mode;
   return `${sheetHead(f.name, { back: mode === 'edit' ? null : 'log-back' })}
     <p class="muted">${esc(f.serving || '1 serving')} per serving${f.g ? ` · ${r0((f.kcal / f.g) * 100)} kcal per 100 g` : ''}</p>
     ${mode === 'edit' ? `<div class="chips slots" role="radiogroup" aria-label="Meal">${SLOTS.map((x) => `<button type="button" class="chip" role="radio" aria-checked="${x.id === logCtx.slot}" data-act="log-slot" data-slot="${x.id}" data-keep="1">${x.label}</button>`).join('')}</div>` : ''}
-    ${f.g ? segmented('logUnit', [['srv', 'Servings'], ['g', 'Grams']], grams ? 'g' : 'srv') : ''}
-    ${grams
-      ? `<label class="field grams"><span>Weight in grams</span><div class="grams-row"><input id="grams" inputmode="decimal" enterkeyhint="done" value="${g1(s * f.g)}" aria-describedby="grams-hint"><b>g</b></div><small id="grams-hint">Weigh it on a kitchen scale for the most accurate numbers.</small></label>`
-      : `<div class="stepper"><button type="button" class="step" data-act="step" data-d="-1" aria-label="Fewer servings">−</button><output id="srv" aria-live="polite">${g1(s)}</output><button type="button" class="step" data-act="step" data-d="1" aria-label="More servings">+</button></div>
-    <p class="muted" style="text-align:center;margin-top:-8px;font-size:.8125rem">servings</p>`}
+    ${f.g ? segmented('logUnit', [['g', 'Grams'], ['srv', 'Servings']], grams ? 'g' : 'srv') : ''}
+    ${f.g ? `<div data-unit-panel="g" ${grams ? '' : 'hidden'}><label class="field grams"><span>Weight in grams</span><div class="grams-row"><input id="grams" inputmode="decimal" enterkeyhint="done" value="${g1(s * f.g)}" aria-describedby="grams-hint"><b>g</b></div><small id="grams-hint">Weigh it on a kitchen scale for the most accurate numbers.</small></label></div>` : ''}
+    <div data-unit-panel="srv" ${grams ? 'hidden' : ''}><div class="stepper"><button type="button" class="step" data-act="step" data-d="-1" aria-label="Fewer servings">−</button><output id="srv" aria-live="polite">${g1(s)}</output><button type="button" class="step" data-act="step" data-d="1" aria-label="More servings">+</button></div>
+      <p class="muted" style="text-align:center;margin-top:-8px;font-size:.8125rem">servings</p></div>
     <div id="detail-macros">${macroGrid(f, s)}</div>
     ${mode === 'edit'
       ? `<button type="button" class="btn btn--primary btn--block" data-act="entry-save">Save changes</button><button type="button" class="btn btn--block btn--danger" data-act="entry-delete">${ic('trash')}Remove</button>`
@@ -1709,9 +1725,21 @@ function mountDetail(el) {
   gi.addEventListener('input', () => {
     const v = num(gi.value), f = logCtx.food, ok = v > 0 && v <= 5000;
     gi.setAttribute('aria-invalid', String(!ok && gi.value !== ''));
-    if (ok) { logCtx.servings = v / f.g; $('#detail-macros', el).innerHTML = macroGrid(f, logCtx.servings); }
+    if (ok) { logCtx.servings = v / f.g; $('#detail-macros', el).innerHTML = macroGrid(f, logCtx.servings); $('#srv', el).textContent = g1(logCtx.servings); }
     const btn = $('[data-act="detail-add"],[data-act="entry-save"]', el); if (btn) btn.disabled = !ok;
   });
+}
+function switchUnit(seg, unit) {
+  const el = sheet && sheet.el; if (!el) return;
+  if (document.activeElement && el.contains(document.activeElement)) document.activeElement.blur();
+  logCtx.unit = unit; localStorage.setItem(UNIT_KEY, unit);
+  const opts = $$('.seg-btn', seg); const i = opts.findIndex((o) => o.dataset.val === unit);
+  seg.style.setProperty('--i', i); opts.forEach((o) => o.setAttribute('aria-selected', String(o.dataset.val === unit)));
+  $$('[data-unit-panel]', el).forEach((pn) => { pn.hidden = pn.dataset.unitPanel !== unit; });
+  const f = logCtx.food, gi = $('#grams', el), btn = $('[data-act="detail-add"],[data-act="entry-save"]', el);
+  if (unit === 'g' && gi) { gi.value = g1(logCtx.servings * f.g); gi.removeAttribute('aria-invalid'); gi.focus({ preventScroll: true }); gi.select(); }
+  else { $('#srv', el).textContent = g1(logCtx.servings); }
+  if (btn) btn.disabled = false;
 }
 const openDetail = (f, mode) => openSheet(foodDetailHtml(f, mode), { label: f.name, onMount: mountDetail });
 // An entry logged by weight is stored as "<n> g" with values for exactly that weight.
@@ -1725,6 +1753,7 @@ function stepServings(dir) {
   if (dir > 0) logCtx.servings = STEPS.find((x) => x > s + 1e-9) ?? s + 1;
   else logCtx.servings = [...STEPS].reverse().find((x) => x < s - 1e-9) ?? 0.25;
   $('#srv').textContent = g1(logCtx.servings);
+  const gi = $('#grams'); if (gi && logCtx.food.g) gi.value = g1(logCtx.servings * logCtx.food.g);
   $('#detail-macros').innerHTML = macroGrid(logCtx.food, logCtx.servings);
   haptic(4);
 }
@@ -1747,7 +1776,7 @@ const INFO = {
   protein: ['Protein', '<p>Protein helps you build and keep muscle and keeps you full longer.</p><p class="muted">Good sources: chicken, fish, eggs, tofu, Greek yogurt, monggo and other beans. 1 g of protein has 4 kcal.</p>'],
   carbs: ['Carbs', '<p>Carbs are your body’s main fuel, especially for exercise and your brain.</p><p class="muted">Rice, bread, noodles, fruit and root crops are carbs. Brown rice, oats, kamote, fruit and vegetables keep you full longer. 1 g of carbs has 4 kcal.</p>'],
   fat: ['Fat', '<p>Fat supports your hormones and helps your body absorb some vitamins.</p><p class="muted">It has 9 kcal per gram, more than twice protein or carbs, so oil, fried food and fatty meat add up fast. Nuts, avocado and fish are good choices.</p>'],
-  score: ['How the score works', '<p>Your score out of 100 shows how close the day is to your plan:</p><ul class="rows" style="margin-top:4px"><li><span>Calories near your goal</span><b>40</b></li><li><span>Protein goal</span><b>30</b></li><li><span>Carbs not over goal</span><b>10</b></li><li><span>Fat not over goal</span><b>10</b></li><li><span>Breakfast, lunch and dinner logged</span><b>10</b></li></ul><p class="muted">Before 8 pm, being under your calorie goal doesn’t cost points, because dinner may still be coming.</p>'],
+  score: ['How the score works', '<p>Your score out of 100 grows as you eat toward your targets. Hitting all of them gives 100.</p><ul class="rows" style="margin-top:4px"><li><span>Calories</span><b>40</b></li><li><span>Protein</span><b>30</b></li><li><span>Carbs</span><b>15</b></li><li><span>Fat</span><b>15</b></li></ul><p class="muted">Each part counts how far along you are: half your protein eaten earns half its points. Going more than 10% over calories, carbs or fat costs points. Extra protein never does.</p>'],
   fasting: ['Fasting', '<p>Intermittent fasting means eating within a set window each day. A 16:8 plan is 16 hours without food and an 8-hour eating window.</p><p class="muted">Water, black coffee and plain tea are usually fine while fasting. It is a tool to make eating less easier for some people, not a requirement.</p>'],
 };
 function openInfo(topic) { const [t, body] = INFO[topic] || INFO.calories; openSheet(`${sheetHead(t)}<div>${body}</div><button type="button" class="btn btn--block" data-act="close-sheet">Got it</button>`, { label: t }); }
@@ -1756,11 +1785,10 @@ function openScoreTips(day) {
   if (!sc) { openSheet(`${sheetHead('Improve your score')}<p>Log what you eat today and your score starts building. Even a rough guess is better than nothing.</p><button type="button" class="btn btn--primary btn--block" data-act="log">${ic('plus')}Log food</button>`, { label: 'Improve your score' }); return; }
   const t = sc.t, P = sc.parts;
   const rows = [
-    ['Calories near goal', P.cal, 40, Math.abs(t.kcal - g.kcal) / g.kcal <= 0.1 ? 'Within 10% of your goal.' : t.kcal > g.kcal ? `About ${r0(t.kcal - g.kcal)} kcal over. Smaller portions of rice or fried food help most.` : `About ${r0(g.kcal - t.kcal)} kcal left. A balanced meal brings you closer.`],
+    ['Calories', P.cal, 40, t.kcal > g.kcal * 1.1 ? `About ${r0(t.kcal - g.kcal)} kcal over. Smaller portions of rice or fried food help most.` : t.kcal >= g.kcal ? 'Goal reached.' : `${r0(g.kcal - t.kcal)} kcal still to eat. A balanced meal brings you closer.`],
     ['Protein', P.pro, 30, t.p >= g.protein ? 'Goal reached.' : `${r0(g.protein - t.p)} g to go. Two eggs ≈ 13 g, 100 g chicken breast ≈ 31 g.`],
-    ['Carbs', P.carb, 10, t.c <= g.carbs * 1.1 ? 'Within goal.' : 'Over goal. Try half a cup less rice.'],
-    ['Fat', P.fat, 10, t.f <= g.fat * 1.1 ? 'Within goal.' : 'Over goal. Grilled or boiled beats fried.'],
-    ['Meals logged', P.log, 10, P.log >= 10 ? 'All three main meals logged.' : 'Log breakfast, lunch and dinner for full points.'],
+    ['Carbs', P.carb, 15, t.c > g.carbs * 1.1 ? 'Over goal. Try half a cup less rice.' : t.c >= g.carbs ? 'Goal reached.' : `${r0(g.carbs - t.c)} g to go: rice, fruit, kamote or oats.`],
+    ['Fat', P.fat, 15, t.f > g.fat * 1.1 ? 'Over goal. Grilled or boiled beats fried.' : t.f >= g.fat ? 'Goal reached.' : `${r0(g.fat - t.f)} g to go: nuts, avocado, egg or fish.`],
   ];
   openSheet(`${sheetHead('Improve your score')}<p class="muted">${sc.total} of 100 points. Here’s where the rest are.</p>
     <ul class="rows">${rows.map(([l, v, m, tip]) => `<li style="align-items:flex-start"><span><b>${l}</b><br><span class="muted">${esc(tip)}</span></span><span class="num" style="white-space:nowrap;font-weight:650">${Math.round(v)}/${m}</span></li>`).join('')}</ul>
@@ -1797,7 +1825,7 @@ const ACTIONS = {
     else if (name === 'trendRange') ui.trendRange = Number(val);
     else if (name === 'theme') { localStorage.setItem(THEME_KEY, val); }
     else if (name === 'obUnits') { ui.ob.units = val; }
-    else if (name === 'logUnit') { logCtx.unit = val; ui.segFrom = null; openDetail(logCtx.food, logCtx.mode); const gi = $('#grams'); if (gi) { gi.focus(); gi.select(); } return; }
+    else if (name === 'logUnit') { ui.segFrom = null; switchUnit(seg, val); return; }
     render();
   },
   'toggle-theme': () => { localStorage.setItem(THEME_KEY, resolvedTheme() === 'dark' ? 'light' : 'dark'); render(); },
@@ -1826,7 +1854,7 @@ const ACTIONS = {
     openSheet(logHtml(), { label: 'Log food', onMount: mountLog });
     if (logCtx.createOpen) { const n = $('[data-form="newfood"] [name=name]', sheet.el); if (n) { n.value = q; n.dispatchEvent(new Event('input')); n.focus(); } }
   },
-  'food-detail': (b) => { const f = findFood(b.dataset.src, b.dataset.id); if (!f) return; logCtx.food = f; logCtx.servings = 1; logCtx.unit = logCtx.unit === 'g' && f.g ? 'g' : 'srv'; openDetail(f, 'add'); },
+  'food-detail': (b) => { const f = findFood(b.dataset.src, b.dataset.id); if (!f) return; logCtx.food = f; logCtx.servings = 1; logCtx.unit = (localStorage.getItem(UNIT_KEY) || 'g') === 'g' && f.g ? 'g' : 'srv'; openDetail(f, 'add'); },
   'log-back': () => openSheet(logHtml(), { label: 'Log food', onMount: mountLog }),
   'nf-use': (b) => {
     const f = findFood(b.dataset.src, b.dataset.id), form = b.closest('form'); if (!f || !f.g) return;
@@ -1992,12 +2020,14 @@ document.addEventListener('submit', (e) => {
   if (kind === 'quick') {
     const kcal = fieldNum(form, 'kcal');
     if (showErr(form.elements.kcal, !(kcal >= 1 && kcal <= 5000))) return form.elements.kcal.focus();
-    const f = { name: form.elements.name.value.trim() || 'Quick add', serving: '1 serving', kcal, p: fieldNum(form, 'p') || 0, c: fieldNum(form, 'c') || 0, f: fieldNum(form, 'f') || 0 };
+    const w = fieldNum(form, 'grams'), grams = w > 0 && w <= 5000 ? w : null;
+    const f = { name: form.elements.name.value.trim() || 'Quick add', serving: grams ? `${g1(grams)} g` : '1 serving', g: grams, kcal, p: fieldNum(form, 'p') || 0, c: fieldNum(form, 'c') || 0, f: fieldNum(form, 'f') || 0 };
     logFood(f, 1); form.reset();
   } else if (kind === 'newfood') {
     const name = form.elements.name.value.trim(), kcal = fieldNum(form, 'kcal');
     const bad1 = showErr(form.elements.name, !name), bad2 = showErr(form.elements.kcal, !(kcal >= 0 && kcal <= 5000));
-    if (bad1 || bad2) return;
+    const gw = fieldNum(form, 'grams'), bad3 = showErr(form.elements.grams, !(gw > 0 && gw <= 5000));
+    if (bad1 || bad2 || bad3) return;
     const w = fieldNum(form, 'grams'), grams = w > 0 && w <= 5000 ? w : null;
     const k = form.elements.per100.checked && grams ? grams / 100 : 1;
     const label = form.elements.serving.value.trim();
