@@ -86,6 +86,7 @@ check('Targets computed correctly (1,350 kcal / 109 g P / 136 g C / 41 g F)', re
 await shot('onboarding-result');
 await click('[data-act="ob-finish"]');
 check('Today screen after onboarding', (await text()).includes('Nothing logged today'));
+check('Today shows greeting and daily quote', !!(await page.$('.greet')) && /^Good (morning|afternoon|evening)/.test(await page.$eval('.greet', (e) => e.textContent)) && (await page.$eval('.quote', (e) => e.textContent)).length > 10);
 await shot('today-empty');
 
 // 3. Logging: search + quick log, detail with servings, quick add

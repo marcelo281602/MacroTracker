@@ -1,5 +1,5 @@
 // Offline app shell. Bump VERSION whenever a cached file changes.
-const VERSION = 'macros-v5';
+const VERSION = 'macros-v6';
 const SHELL = [
   './',
   './index.html',

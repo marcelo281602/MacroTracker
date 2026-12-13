@@ -96,6 +96,8 @@ h1,h2,h3,p{margin:0}
 .avatar:active{transform:scale(.95)}
 .back{display:inline-flex;align-items:center;gap:var(--s1);min-height:44px;padding-right:var(--s3);text-decoration:none;font-weight:600;color:var(--ink);border-radius:12px}
 .back .ic{width:1.375rem;height:1.375rem}
+.greet{margin:0 0 calc(var(--s5) * -1 + 6px);font-size:1rem;font-weight:550;color:var(--ink-2);letter-spacing:-.005em}
+.quote{margin-top:calc(var(--s5) * -1 + 8px);max-width:46ch;font-size:.9375rem;line-height:1.55;color:var(--ink-2)}
 .title-row{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);flex-wrap:wrap}
 h1{font-size:clamp(1.75rem,1.45rem + 1.2vw,2.125rem);line-height:1.08;font-weight:620;letter-spacing:-.028em}
 .pills{display:flex;gap:var(--s2);flex-wrap:wrap}
@@ -809,13 +811,58 @@ function segmented(name, opts, val) {
   const i = Math.max(0, opts.findIndex((o) => String(o[0]) === String(val)));
   return `<div class="seg" role="tablist" data-seg="${name}" style="--n:${opts.length};--i:${i}"><span class="seg-thumb" aria-hidden="true"></span>${opts.map(([v, l]) => `<button type="button" role="tab" class="seg-btn" aria-selected="${String(v) === String(val)}" data-act="seg" data-name="${name}" data-val="${v}">${esc(l)}</button>`).join('')}</div>`;
 }
-function header(title, { pills = true, back = false } = {}) {
+const QUOTES = [
+  'Progress, not perfection.',
+  'Small meals logged beat perfect plans forgotten.',
+  "You don't need a perfect day. You need a consistent week.",
+  'Every logged meal is a vote for the person you are becoming.',
+  'Start where you are. Log what you ate. Adjust tomorrow.',
+  'One good choice makes the next one easier.',
+  'Your goal is built at breakfast, lunch and dinner.',
+  'Slow progress is still progress.',
+  'Consistency turns small steps into big results.',
+  'Eat well today so tomorrow is easier.',
+  'You showed up again. That is the habit.',
+  'Protein first, then everything else.',
+  'A rough log is better than no log.',
+  'Hungry for progress? Feed it consistency.',
+  'The scale moves slowly. Your habits move it.',
+  'Plan the plate, then enjoy it.',
+  'Discipline is choosing what you want most over what you want now.',
+  'Good days and off days both count. Keep logging.',
+  'Today is a fresh page. Write it well.',
+  'Strong bodies are built one meal at a time.',
+  "Don't wait for Monday. Start with your next meal.",
+  'Every gram you track is information, not judgement.',
+  'Hit your protein, the rest gets easier.',
+  'You are closer than you were yesterday.',
+  "Water, protein, sleep. Simple isn't easy, but it works.",
+  'Results follow routines.',
+  'Your future self is thanking you for this log.',
+  'Fuel the goal, not the craving.',
+  'Keep the streak alive. Just one log.',
+  "Little by little, a little becomes a lot.",
+];
+function dailyQuote() {
+  const now = new Date(), start = new Date(now.getFullYear(), 0, 0);
+  const day = Math.floor((now - start) / 864e5);
+  return QUOTES[(day + now.getFullYear()) % QUOTES.length];
+}
+function greeting() {
+  const h = new Date().getHours();
+  const part = h >= 5 && h < 12 ? 'Good morning' : h >= 12 && h < 18 ? 'Good afternoon' : 'Good evening';
+  const first = account && account.provider === 'google' ? (account.given || (account.name || '').split(' ')[0]) : '';
+  return first ? `${part}, ${first}` : part;
+}
+function header(title, { pills = true, back = false, greet = false } = {}) {
   return `<header class="top">
     <div class="brand-row">
       ${back ? `<a class="back" href="#today">${ic('chev-left')}Today</a>` : `<a class="brand" href="#today" aria-label="${esc(CFG.appName)}, go to Today">${logoSvg()}<span>${esc(CFG.appName)}</span></a>`}
       <button type="button" class="avatar" data-act="nav" data-to="settings" aria-label="Settings and account">${esc(initials())}</button>
     </div>
+    ${greet ? `<p class="greet">${esc(greeting())}</p>` : ''}
     <div class="title-row"><h1>${esc(title)}</h1>${pills ? statusPills() : ''}</div>
+    ${greet ? `<p class="quote">“${esc(dailyQuote())}”</p>` : ''}
   </header>`;
 }
 function statusPills() {
@@ -862,7 +909,7 @@ function sparkline(vals) {
 function ringMini(pct) {
   const r = 19, C = 2 * Math.PI * r, f = clamp(pct, 0, 1);
   return `<svg class="ring" viewBox="0 0 48 48"><circle cx="24" cy="24" r="${r}" fill="none" style="stroke:var(--c-track)" stroke-width="6"/>
-    <circle cx="24" cy="24" r="${r}" fill="none" style="stroke:var(--c-hi)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(C * f).toFixed(2)} ${C.toFixed(2)}" transform="rotate(-90 24 24)"/>
+    ${f > 0.005 ? `<circle cx="24" cy="24" r="${r}" fill="none" style="stroke:var(--c-hi)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(C * f).toFixed(2)} ${C.toFixed(2)}" transform="rotate(-90 24 24)"/>` : ''}
     <text x="24" y="27.5" text-anchor="middle" font-size="10.5" font-weight="650" style="fill:var(--c-ink)">${Math.round(pct * 100)}%</text></svg>`;
 }
 function seriesBars(vals, highlightLast = true) {
@@ -916,7 +963,7 @@ function todayView() {
   const week = ui.todayMode === 'week';
   const dateText = week ? `${fmtShort(addDays(k, -6))} – ${fmtShort(k)}, last 7 days` : isToday ? `${fmtShort(k)}, today so far` : fmtDay(k);
   return `<div class="view">
-    ${header(week ? 'This week' : isToday ? 'Today' : fmtWeekday(k))}
+    ${header(week ? 'This week' : isToday ? 'Today' : fmtWeekday(k), { greet: true })}
     <div class="toolbar">
       ${segmented('todayMode', [['day', 'Day'], ['week', 'Week']], ui.todayMode)}
       <div class="datenav">
