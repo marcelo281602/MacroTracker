@@ -1,10 +1,12 @@
 // Offline app shell. Bump VERSION whenever a cached file changes.
-const VERSION = 'macros-v2';
+const VERSION = 'macros-v3';
 const SHELL = [
   './',
   './index.html',
   './config.js',
   './manifest.webmanifest',
+  './privacy.html',
+  './terms.html',
   './fonts/inter-latin-wght.woff2',
   './icons/icon-192.png',
   './icons/icon-512.png',

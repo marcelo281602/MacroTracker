@@ -32,6 +32,22 @@ const click = async (sel) => { await page.waitForSelector(sel, { visible: true, 
 const text = () => page.evaluate(() => document.body.innerText);
 const type = async (sel, v) => { await page.waitForSelector(sel, { visible: true }); await page.click(sel, { clickCount: 3 }); await page.type(sel, String(v)); };
 
+// 0. Real config: the Google button renders on the sign-in screen
+{
+  const g = await browser.newPage();
+  await g.setViewport({ width: 390, height: 844 });
+  await g.goto(BASE, { waitUntil: 'networkidle0' });
+  await g.waitForSelector('#gbtn iframe, #gbtn div[role=button]', { timeout: 10000 }).catch(() => {});
+  check('Client ID set: Google sign-in button renders', !!(await g.$('#gbtn iframe, #gbtn div[role=button]')));
+  check('Client ID set: developer preview hidden', !(await g.$('[data-act="dev-signin"]')));
+  await g.close();
+}
+// The rest of the suite runs as if no client ID were set, to use the localhost developer preview.
+await page.evaluateOnNewDocument(() => {
+  let cfg;
+  Object.defineProperty(window, 'APP_CONFIG', { configurable: true, get: () => cfg, set: (v) => { cfg = { ...v, googleClientId: '' }; } });
+});
+
 // 1. Sign-in gate
 await page.goto(BASE, { waitUntil: 'networkidle0' });
 check('First launch shows sign-in screen', (await text()).includes('Track calories and macros, the easy way.'));

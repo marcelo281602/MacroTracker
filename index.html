@@ -1123,7 +1123,7 @@ function settingsView() {
         <button type="button" class="btn btn--block btn--danger" data-act="erase">${ic('trash')}Erase all data on this device</button>
       </div></section>
     <button type="button" class="btn btn--block" data-act="signout">${ic('logout')}Sign out</button>
-    <p class="fine">Food values are typical estimates; check the label on packaged food. Targets use the Mifflin–St Jeor equation and are general guidance, not medical advice. Talk to a doctor or dietitian if you are pregnant, under 18, or managing a health condition.</p>
+    <p class="fine">Food values are typical estimates; check the label on packaged food. Targets use the Mifflin–St Jeor equation and are general guidance, not medical advice. Talk to a doctor or dietitian if you are pregnant, under 18, or managing a health condition. <a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms of Service</a></p>
   </div>`;
 }
 const targetField = (name, label, v) => `<label class="field"><span>${label}</span><input name="${name}" inputmode="numeric" value="${r0(v).replace(/[^\d]/g, '')}" enterkeyhint="done" required></label>`;
@@ -1142,7 +1142,7 @@ function signinView() {
         ? `<div id="gbtn" class="gbtn" ${offline ? 'hidden' : ''}></div><p id="g-err" class="notice" hidden></p>`
         : `<p class="notice">${ic('info')}<span>Google sign-in isn't set up yet. Add your OAuth client ID to <code>config.js</code>.</span></p>`}
       ${!CFG.googleClientId && IS_LOCAL ? `<button type="button" class="btn btn--primary btn--block" data-act="dev-signin">Continue in developer preview</button>` : ''}
-      <p class="fine">Google is used only to sign you in. Your food log stays on this device.</p>
+      <p class="fine">Google is used only to sign you in. Your food log stays on this device. <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p>
     </div>
   </main>`;
 }

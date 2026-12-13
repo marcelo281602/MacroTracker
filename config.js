@@ -7,5 +7,5 @@
 // localhost only a clearly labelled "developer preview" button for local testing.
 window.APP_CONFIG = {
   appName: 'Macros',
-  googleClientId: '',
+  googleClientId: '840095526097-2sv3h3509pgrl8labso9n1q34dg3ot9e.apps.googleusercontent.com',
 };
