@@ -478,6 +478,8 @@ body.sheet-open #toast.show{transform:none}
 .nf-suggest .chip{height:auto;min-height:40px;padding:6px var(--s3);text-align:left;white-space:normal}
 .nf-suggest .chip.on{background:var(--primary-bg);color:var(--primary-ink);box-shadow:none}
 .off-chips{display:contents}
+.fav-chip{align-self:flex-start;height:36px}
+.fav-chip[aria-pressed="true"]{background:var(--primary-bg);color:var(--primary-ink);box-shadow:none}
 .off-status{width:100%;font-size:.8125rem;color:var(--ink-3)}
 .off-box .off-status{padding:var(--s2) 0}
 .nf-source{font-size:.8125rem;color:var(--ink-2);margin-top:calc(var(--s2) * -1)}
@@ -523,6 +525,8 @@ body.sheet-open #toast.show{transform:none}
   <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M3 3l18 18M8.6 16.4a5 5 0 0 1 6.8 0M5 12.8a10 10 0 0 1 4.6-2.5M19 12.8a10 10 0 0 0-2.3-1.7M12 20h.01"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/></symbol>
   <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 21c-3.9 0-6.5-2.7-6.5-6.2 0-3.6 2.6-5.6 3.9-9.3 2 1.2 3 3 3.1 5 1-.6 1.7-1.7 1.9-3 1.6 1.6 4.1 4 4.1 7.3 0 3.5-2.6 6.2-6.5 6.2z"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/></symbol>
+  <symbol id="i-star-fill" viewBox="0 0 24 24"><path fill="currentColor" d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/></symbol>
   <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4.5 19.5h4l10.3-10.3-4-4L4.5 15.5z"/></symbol>
 </svg>
 
@@ -538,6 +542,7 @@ body.sheet-open #toast.show{transform:none}
 /* =========================================================
    Config & tiny helpers
    ========================================================= */
+const APP_VERSION = 'v10';
 const CFG = Object.assign({ appName: 'Macros', googleClientId: '' }, window.APP_CONFIG || {});
 const IS_LOCAL = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
 const $ = (s, r = document) => r.querySelector(s);
@@ -684,13 +689,14 @@ let account = null;
 try { account = JSON.parse(localStorage.getItem(ACCOUNT_KEY) || 'null'); } catch { account = null; }
 let S = null;
 const dataKey = () => `macros:data:${account.sub}`;
-const blankState = () => ({ v: 1, onboarded: false, profile: null, targets: null, days: {}, customFoods: [], foodCache: [], savedMeals: [], fasting: { active: null, history: [], plan: 16, notified: false } });
+const blankState = () => ({ v: 1, onboarded: false, profile: null, targets: null, days: {}, customFoods: [], foodCache: [], favorites: [], savedMeals: [], fasting: { active: null, history: [], plan: 16, notified: false } });
 function load() {
   let raw = null;
   try { raw = JSON.parse(localStorage.getItem(dataKey()) || 'null'); } catch { raw = null; }
   S = Object.assign(blankState(), raw || {});
   S.fasting = Object.assign(blankState().fasting, S.fasting || {});
   if (!Array.isArray(S.foodCache)) S.foodCache = [];
+  if (!Array.isArray(S.favorites)) S.favorites = [];
 }
 function save() {
   try { localStorage.setItem(dataKey(), JSON.stringify(S)); }
@@ -1276,6 +1282,9 @@ function settingsView() {
       </form>
     </section>
     <section class="card card--paper" aria-labelledby="ap-h"><div class="card-label" id="ap-h">Appearance</div><div style="margin-top:var(--s3)">${segmented('theme', [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']], themePref())}</div></section>
+    <section class="card card--paper" aria-labelledby="ver-h"><div class="card-head"><div class="card-label" id="ver-h">App version</div><span class="kpi-caption">${APP_VERSION}</span></div>
+      <p class="hint">Updates install automatically. If something looks out of date, check now.</p>
+      <button type="button" class="btn btn--block" data-act="check-update" style="margin-top:var(--s3)">Check for updates</button></section>
     <section class="card card--paper" aria-labelledby="dt-h"><div class="card-label" id="dt-h">Your data</div>
       <div style="display:flex;flex-direction:column;gap:var(--s3);margin-top:var(--s3)">
         <button type="button" class="btn btn--block" data-act="export">${ic('download')}Export backup</button>
@@ -1694,6 +1703,16 @@ function offLookup(q, box, render) {
   }, 800);
   box.dataset.q = query;
 }
+const favKey = (src, id) => `${src}:${id}`;
+const isFav = (key) => S.favorites.some((x) => x.key === key);
+function addFavorite(src, f) {
+  const key = favKey(src, f.id);
+  if (isFav(key)) return;
+  const food = { id: key, name: f.name, serving: f.serving, g: f.g || null, kcal: f.kcal, p: f.p, c: f.c, f: f.f };
+  S.favorites = [{ key, food }, ...S.favorites].slice(0, 60);
+  save();
+}
+function removeFavorite(key) { S.favorites = S.favorites.filter((x) => x.key !== key); save(); }
 function cacheFood(f) {
   if (!f || !String(f.id || '').startsWith('off-')) return;
   const keep = { id: f.id, name: f.name, serving: f.serving, g: f.g, kcal: f.kcal, p: f.p, c: f.c, f: f.f };
@@ -1715,7 +1734,9 @@ function logListHtml() {
     case 'recent':
       return logCtx.recent.length ? `<ul class="food-list">${logCtx.recent.map((f) => foodRow(f, 'recent', f.id)).join('')}</ul>` : `<div class="note">Foods you log show up here, so next time it's one tap.</div>`;
     case 'popular':
-      return `<ul class="food-list">${POPULAR.map((id) => FOODS.find((f) => f.id === id)).filter(Boolean).map((f) => foodRow(f, 'db', f.id)).join('')}</ul>`;
+      return `${S.favorites.length ? `<div class="section-title">Your favorites</div><ul class="food-list">${S.favorites.map((x) => foodRow(x.food, 'fav', x.key)).join('')}</ul><div class="section-title">Popular</div>` : ''}
+        <ul class="food-list">${POPULAR.map((id) => FOODS.find((f) => f.id === id)).filter(Boolean).map((f) => foodRow(f, 'db', f.id)).join('')}</ul>
+        ${S.favorites.length ? '' : `<p class="muted" style="font-size:.8125rem">Tip: open any food and tap <b>Add to Popular</b> to keep it here.</p>`}`;
     case 'saved':
       return S.savedMeals.length ? `<ul class="food-list">${S.savedMeals.map(savedMealRow).join('')}</ul>` : `<div class="note"><b>No saved meals yet.</b> After you log a meal, tap <b>Save as meal</b> under it on the Today screen. Then you can add the whole meal in one tap.</div>`;
     case 'quick':
@@ -1726,6 +1747,8 @@ function logListHtml() {
         <label class="field"><span>Weight (g)</span><input name="grams" inputmode="decimal" placeholder="e.g. 50" autocomplete="off"></label>
         <p class="nf-source" data-source hidden></p>
         <div class="grid2"><label class="field"><span>Calories (kcal)</span><input name="kcal" inputmode="decimal" placeholder="e.g. 350" required><span class="err" hidden>Enter the calories, between 1 and 5000.</span></label><label class="field"><span>Protein g</span><input name="p" inputmode="decimal" placeholder="optional"></label><label class="field"><span>Carbs g</span><input name="c" inputmode="decimal" placeholder="optional"></label><label class="field"><span>Fat g</span><input name="f" inputmode="decimal" placeholder="optional"></label></div>
+        <label class="check"><input type="checkbox" name="savemine"> Save to My foods for next time</label>
+        <label class="check"><input type="checkbox" name="popular"> Also show it in Popular</label>
         <button type="submit" class="btn btn--primary btn--block">${ic('zap')}Add to ${slot}</button></form>`;
     case 'mine':
       return `${logCtx.createOpen ? newFoodForm() : `<button type="button" class="btn btn--block" data-act="log-tab" data-tab="mine" data-create="1">${ic('plus')}Create a food</button>`}
@@ -1747,6 +1770,7 @@ function newFoodForm() {
     <div class="grid2"><label class="field"><span>Calories (kcal)</span><input name="kcal" inputmode="decimal" required><span class="err" hidden>Enter calories.</span></label><label class="field"><span>Protein g</span><input name="p" inputmode="decimal"></label><label class="field"><span>Carbs g</span><input name="c" inputmode="decimal"></label><label class="field"><span>Fat g</span><input name="f" inputmode="decimal"></label></div>
     <label class="check"><input type="checkbox" name="per100"> These numbers are per 100 g (from the label)</label>
     <label class="check"><input type="checkbox" name="lognow" checked> Also add it to ${slotLabel(logCtx.slot)} now</label>
+    <label class="check"><input type="checkbox" name="popular" checked> Show it in Popular</label>
     <button type="submit" class="btn btn--primary btn--block">Save food</button></form>`;
 }
 function nfRecalc(form) {
@@ -1798,6 +1822,7 @@ function findFood(src, id) {
   if (src === 'mine') return S.customFoods.find((f) => f.id === id);
   if (src === 'recent') return logCtx.recent[Number(id)];
   if (src === 'cache') return S.foodCache.find((f) => f.id === id);
+  if (src === 'fav') { const x = S.favorites.find((v) => v.key === id); return x && x.food; }
   if (src === 'off') return (logCtx.off || []).find((f) => f.id === id);
   return null;
 }
@@ -1809,6 +1834,7 @@ function foodDetailHtml(f, mode) {
   logCtx.mode = mode;
   return `${sheetHead(f.name, { back: mode === 'edit' ? null : 'log-back' })}
     <p class="muted">${esc(f.serving || '1 serving')} per serving${f.g ? ` · ${r0((f.kcal / f.g) * 100)} kcal per 100 g` : ''}</p>
+    ${mode === 'add' ? favButton() : ''}
     ${mode === 'edit' ? `<div class="chips slots" role="radiogroup" aria-label="Meal">${SLOTS.map((x) => `<button type="button" class="chip" role="radio" aria-checked="${x.id === logCtx.slot}" data-act="log-slot" data-slot="${x.id}" data-keep="1">${x.label}</button>`).join('')}</div>` : ''}
     ${f.g ? segmented('logUnit', [['g', 'Grams'], ['srv', 'Servings']], grams ? 'g' : 'srv') : ''}
     ${f.g ? `<div data-unit-panel="g" ${grams ? '' : 'hidden'}><label class="field grams"><span>Weight in grams</span><div class="grams-row"><input id="grams" inputmode="decimal" enterkeyhint="done" value="${g1(s * f.g)}" aria-describedby="grams-hint"><b>g</b></div><small id="grams-hint">Weigh it on a kitchen scale for the most accurate numbers.</small></label></div>` : ''}
@@ -1839,6 +1865,12 @@ function switchUnit(seg, unit) {
   if (unit === 'g' && gi) { gi.value = g1(logCtx.servings * f.g); gi.removeAttribute('aria-invalid'); gi.focus({ preventScroll: true }); gi.select(); }
   else { $('#srv', el).textContent = g1(logCtx.servings); }
   if (btn) btn.disabled = false;
+}
+function favButton() {
+  const src = logCtx.foodSrc, f = logCtx.food;
+  if (!f || !src) return '';
+  const key = src === 'fav' ? f.id : favKey(src, f.id), on = isFav(key);
+  return `<button type="button" class="chip fav-chip" data-act="fav-toggle" aria-pressed="${on}">${ic(on ? 'star-fill' : 'star')}${on ? 'In Popular' : 'Add to Popular'}</button>`;
 }
 const openDetail = (f, mode) => openSheet(foodDetailHtml(f, mode), { label: f.name, onMount: mountDetail });
 // An entry logged by weight is stored as "<n> g" with values for exactly that weight.
@@ -1955,8 +1987,15 @@ const ACTIONS = {
     if (logCtx.createOpen) { const n = $('[data-form="newfood"] [name=name]', sheet.el); if (n) { n.value = q; n.dispatchEvent(new Event('input')); n.focus(); } }
     else if (logCtx.tab === 'quick') { const n = $('[data-form="quick"] [name=name]', sheet.el); if (n && q) { n.value = q; n.dispatchEvent(new Event('input')); } }
   },
-  'food-detail': (b) => { const f = findFood(b.dataset.src, b.dataset.id); if (!f) return; logCtx.food = f; logCtx.servings = 1; logCtx.unit = (localStorage.getItem(UNIT_KEY) || 'g') === 'g' && f.g ? 'g' : 'srv'; openDetail(f, 'add'); },
+  'food-detail': (b) => { const f = findFood(b.dataset.src, b.dataset.id); if (!f) return; logCtx.food = f; logCtx.foodSrc = b.dataset.src; logCtx.servings = 1; logCtx.unit = (localStorage.getItem(UNIT_KEY) || 'g') === 'g' && f.g ? 'g' : 'srv'; openDetail(f, 'add'); },
   'log-back': () => openSheet(logHtml(), { label: 'Log food', onMount: mountLog }),
+  'fav-toggle': (b) => {
+    const src = logCtx.foodSrc, f = logCtx.food;
+    const key = src === 'fav' ? f.id : favKey(src, f.id);
+    if (isFav(key)) { removeFavorite(key); toast(`Removed ${f.name} from Popular`); }
+    else { addFavorite(src, f); toast(`${f.name} added to Popular`); }
+    b.outerHTML = favButton();
+  },
   'nf-use': (b) => {
     const f = findFood(b.dataset.src, b.dataset.id), form = b.closest('form'); if (!f || !f.g) return;
     cacheFood(f);
@@ -2030,6 +2069,19 @@ const ACTIONS = {
       <button type="submit" class="btn btn--primary btn--block">Save</button></form>`, { label: 'Edit start time' });
   },
   'toggle-table': () => { ui.showTable = !ui.showTable; render(); },
+  'check-update': async (b) => {
+    if (!navigator.onLine) { toast("You're offline. Connect to check for updates."); return; }
+    b.disabled = true; b.textContent = 'Checking…';
+    try {
+      const reg = 'serviceWorker' in navigator && await navigator.serviceWorker.getRegistration();
+      if (reg) await reg.update();
+      const r = await fetch(`./index.html?v=${Date.now()}`, { cache: 'no-store' });
+      const html = await r.text();
+      const live = (html.match(/APP_VERSION = '([^']+)'/) || [])[1];
+      if (live && live !== APP_VERSION) { toast(`Updating to ${live}…`); setTimeout(() => location.reload(), 600); }
+      else { toast("You're on the latest version"); b.disabled = false; b.textContent = 'Check for updates'; }
+    } catch { toast("Couldn't check right now"); b.disabled = false; b.textContent = 'Check for updates'; }
+  },
   'trend-dates': () => {
     const keys = trendKeys(), t = todayKey();
     const first = firstLoggedKey();
@@ -2149,6 +2201,12 @@ document.addEventListener('submit', (e) => {
     if (showErr(form.elements.kcal, !(kcal >= 1 && kcal <= 5000))) return form.elements.kcal.focus();
     const w = fieldNum(form, 'grams'), grams = w > 0 && w <= 5000 ? w : null;
     const f = { name: form.elements.name.value.trim() || 'Quick add', serving: grams ? `${g1(grams)} g` : '1 serving', g: grams, kcal, p: fieldNum(form, 'p') || 0, c: fieldNum(form, 'c') || 0, f: fieldNum(form, 'f') || 0 };
+    if (form.elements.savemine.checked || form.elements.popular.checked) {
+      const mine = { ...f, id: uid(), name: form.elements.name.value.trim() || 'My food' };
+      if (form.elements.savemine.checked || !S.customFoods.some((x) => x.name === mine.name)) S.customFoods.unshift(mine);
+      if (form.elements.popular.checked) addFavorite('mine', mine);
+      save();
+    }
     logFood(f, 1); form.reset();
   } else if (kind === 'newfood') {
     const name = form.elements.name.value.trim(), kcal = fieldNum(form, 'kcal');
@@ -2161,7 +2219,8 @@ document.addEventListener('submit', (e) => {
     const serving = grams ? (label ? `${label} (${g1(grams)} g)` : `${g1(grams)} g`) : (label || '1 serving');
     const food = { id: uid(), name, serving, g: grams, kcal: kcal * k, p: (fieldNum(form, 'p') || 0) * k, c: (fieldNum(form, 'c') || 0) * k, f: (fieldNum(form, 'f') || 0) * k };
     S.customFoods.unshift(food); save();
-    if (form.elements.lognow.checked) logFood(food, 1); else toast(`Saved ${name}`);
+    if (form.elements.popular.checked) addFavorite('mine', food);
+    if (form.elements.lognow.checked) logFood(food, 1); else toast(`Saved ${name}${form.elements.popular.checked ? ' to My foods and Popular' : ' to My foods'}`);
     logCtx.createOpen = false; logCtx.tab = 'mine'; logCtx.q = '';
     openSheet(logHtml(), { label: 'Log food', onMount: mountLog });
   } else if (kind === 'savemeal') {
@@ -2215,7 +2274,16 @@ setInterval(() => {
 window.addEventListener('hashchange', () => { if (sheet) { $('#sheet-root').innerHTML = ''; sheet = null; $('#app').inert = false; $('#dock').inert = false; document.body.classList.remove('sheet-open'); } window.scrollTo(0, 0); render(); });
 window.addEventListener('online', () => { render(); });
 window.addEventListener('offline', () => { render(); });
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !sheet) render(); });
+let lastUpdateCheck = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') return;
+  if (!sheet) render();
+  // Installed apps stay in memory for days; look for a new version each time the app comes back.
+  if (navigator.onLine && 'serviceWorker' in navigator && Date.now() - lastUpdateCheck > 60000) {
+    lastUpdateCheck = Date.now();
+    navigator.serviceWorker.getRegistration().then((r) => r && r.update()).catch(() => {});
+  }
+});
 window.addEventListener('storage', (e) => { if (e.key && account && e.key === dataKey() && !sheet) { load(); render(); } });
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || IS_LOCAL)) {

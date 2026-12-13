@@ -305,6 +305,14 @@ await shot('quickadd-autofill');
 await click('[data-form="quick"] [type=submit]');
 le = await lastEntry();
 check('Quick add logged as 50 g bangus', le.serving === '50 g' && Math.round(le.kcal) === 115 && le.g === 50, `${le.name} ${le.serving} ${le.kcal}`);
+// Favorites: add a food to Popular from its detail sheet
+await click('#log-tabs [data-act="log-tab"][data-tab="popular"]');
+await click('[data-act="food-detail"][data-id="x-galunggong-round-scad-fried"]');
+await click('[data-act="fav-toggle"]');
+check('Add to Popular toggles on', await page.$eval('[data-act="fav-toggle"]', (el) => el.getAttribute('aria-pressed') === 'true'));
+await click('[data-act="log-back"]');
+await click('#log-tabs [data-act="log-tab"][data-tab="popular"]');
+check('Favorite shows under "Your favorites"', /your favorites/i.test(await page.$eval('#log-list', (el) => el.innerText)));
 // Online packaged-food lookup (needs internet; reported, not required)
 await click('#log-tabs [data-act="log-tab"][data-tab="recent"]');
 await type('#log-q', 'nutella');
