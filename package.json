@@ -1,0 +1,15 @@
+{
+  "name": "macro-tracker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Offline-first calorie and macro tracker (PWA)",
+  "scripts": {
+    "serve": "node serve.mjs",
+    "test": "node e2e.mjs"
+  },
+  "devDependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
+    "puppeteer-core": "^24.0.0"
+  }
+}

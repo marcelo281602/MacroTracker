@@ -1,0 +1,212 @@
+// End-to-end check in real Chrome: sign-in gate, onboarding maths, logging, saved meals,
+// fasting, analytics, offline reload, offline first-time sign-in, dark mode.
+// Usage: node e2e.mjs   (needs `node serve.mjs` running on :3000)
+import puppeteer from 'puppeteer-core';
+import { mkdirSync, mkdtempSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+
+const BASE = 'http://localhost:3000/';
+const OUT = join(process.cwd(), 'temporary screenshots');
+mkdirSync(OUT, { recursive: true });
+let n = readdirSync(OUT).map((f) => Number((f.match(/^screenshot-(\d+)/) || [])[1] || 0)).reduce((a, b) => Math.max(a, b), 0);
+const results = [];
+const check = (name, ok, detail = '') => { results.push({ name, ok, detail }); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  — ' + detail : ''}`); };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const scratch = 'D:/Claude Code/_scratch';
+mkdirSync(scratch, { recursive: true });
+const browser = await puppeteer.launch({
+  executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  userDataDir: mkdtempSync(join(scratch, 'e2e-profile-')),
+  headless: true,
+});
+const page = await browser.newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(String(e)));
+page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }, { name: 'prefers-color-scheme', value: 'light' }]);
+
+const shot = async (label, opts = {}) => { n += 1; const f = join(OUT, `screenshot-${n}-${label}.png`); await wait(250); await page.screenshot({ path: f, ...opts }); return f; };
+const click = async (sel) => { await page.waitForSelector(sel, { visible: true, timeout: 5000 }); await page.click(sel); await wait(120); };
+const text = () => page.evaluate(() => document.body.innerText);
+const type = async (sel, v) => { await page.waitForSelector(sel, { visible: true }); await page.click(sel, { clickCount: 3 }); await page.type(sel, String(v)); };
+
+// 1. Sign-in gate
+await page.goto(BASE, { waitUntil: 'networkidle0' });
+check('First launch shows sign-in screen', (await text()).includes('Track calories and macros, the easy way.'));
+check('No client ID: setup notice shown', (await text()).includes("Google sign-in isn't set up yet"));
+check('Localhost: developer preview button shown', !!(await page.$('[data-act="dev-signin"]')));
+await shot('signin');
+
+// 2. Onboarding
+await click('[data-act="dev-signin"]');
+check('Onboarding welcome after sign-in', (await text()).includes("Let's set your daily targets"));
+await shot('onboarding-welcome');
+await click('[data-act="ob-go"][data-to="goal"]');
+await click('[data-field="goal"][data-val="lose"]');
+await click('[data-act="ob-next"]');
+await click('[data-field="sex"][data-val="female"]');
+await type('[data-ob="age"]', 28);
+await click('[data-act="ob-next"]');
+await type('[data-ob="cm"]', 160);
+await type('[data-ob="kg"]', 68);
+await click('[data-act="ob-next"]');
+await click('[data-field="activity"][data-val="light"]');
+await click('[data-act="ob-next"]');
+// Expected (Mifflin–St Jeor): BMR 1379, TDEE 1896, target 1396→1400 kcal, protein 109 g, fat 42 g, carbs 147 g
+const res = await text();
+check('Targets computed correctly (1,400 kcal / 109 g P / 147 g C / 42 g F)', res.includes('1,400') && res.includes('109') && res.includes('147') && res.includes('42'), res.match(/\d[\d,]* kcal a day/)?.[0] || '');
+await shot('onboarding-result');
+await click('[data-act="ob-finish"]');
+check('Today screen after onboarding', (await text()).includes('Nothing logged today'));
+await shot('today-empty');
+
+// 3. Logging: search + quick log, detail with servings, quick add
+await click('.actions [data-act="log"]');
+await type('#log-q', 'rice');
+await page.waitForSelector('[data-act="quick-log"][data-id="rice"]');
+await page.click('[data-act="quick-log"][data-id="rice"]');
+await wait(200);
+check('Quick log shows toast with Undo', (await page.$eval('#toast', (t) => t.classList.contains('show') && t.innerText.includes('Undo'))));
+await type('#log-q', 'adobo');
+await page.click('[data-act="food-detail"][data-id="chicken-adobo"]');
+await wait(150);
+await click('[data-act="step"][data-d="1"]'); // 1 → 1.25
+await click('[data-act="step"][data-d="1"]'); // → 1.5
+const srv = await page.$eval('#srv', (o) => o.textContent);
+check('Serving stepper goes 1 → 1.25 → 1.5', srv === '1.5', `got ${srv}`);
+await shot('food-detail');
+await click('[data-act="detail-add"]');
+check('After adding, search is kept with a clear button', !!(await page.$('.search-clear:not([hidden])')));
+await click('[data-act="log-clear"]');
+await click('[data-act="log-tab"][data-tab="quick"]');
+await type('[data-form="quick"] [name=kcal]', 150);
+await type('[data-form="quick"] [name=name]', 'Banana cue');
+await click('[data-form="quick"] [type=submit]');
+await shot('log-sheet');
+await click('.sheet-head [data-act="close-sheet"]');
+await wait(500);
+const st = await page.evaluate(() => JSON.parse(localStorage.getItem('macros:data:dev-preview')));
+const today = await page.evaluate(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });
+const es = st.days[today].entries;
+const kcal = es.reduce((a, e) => a + e.kcal * e.servings, 0);
+check('3 entries stored on device', es.length === 3, `${es.length} entries`);
+check('Calories add up (205 + 380×1.5 + 150 = 925)', Math.round(kcal) === 925, `${kcal}`);
+check('Today card shows 925 kcal', (await text()).includes('925'));
+
+// 4. Saved meal from a slot, then one-tap log
+const slot = es[0].slot;
+await click(`[data-act="save-meal"][data-slot="${slot}"]`);
+await type('[data-form="savemeal"] [name=name]', 'Usual plate');
+await click('[data-form="savemeal"] [type=submit]');
+await wait(450);
+await click('.actions [data-act="saved-meals"]');
+check('Saved meal listed', (await text()).includes('Usual plate'));
+await click('[data-act="log-saved"]');
+await wait(200);
+await click('.sheet-head [data-act="close-sheet"]');
+await wait(450);
+const st2 = await page.evaluate(() => JSON.parse(localStorage.getItem('macros:data:dev-preview')));
+check('Saved meal logged in one tap (entries doubled for that slot)', st2.days[today].entries.filter((e) => e.slot === slot).length === es.filter((e) => e.slot === slot).length * 2);
+
+// 5. Undo a removal
+await page.click('.entry');
+await wait(200);
+await click('[data-act="entry-delete"]');
+await wait(450);
+const before = (await page.evaluate(() => JSON.parse(localStorage.getItem('macros:data:dev-preview')))).days[today].entries.length;
+await click('[data-act="toast-undo"]');
+const after = (await page.evaluate(() => JSON.parse(localStorage.getItem('macros:data:dev-preview')))).days[today].entries.length;
+check('Remove then Undo restores the entry', after === before + 1, `${before} → ${after}`);
+
+// 6. Seed 13 past days (TEST FIXTURE ONLY) so analytics have data, then screenshot Today and Trends
+await page.evaluate(() => {
+  const key = 'macros:data:dev-preview';
+  const s = JSON.parse(localStorage.getItem(key));
+  const menu = [
+    ['breakfast', 'Pandesal', '1 piece (35 g)', 100, 3, 18, 1.5, 2], ['breakfast', 'Egg, boiled', '1 large', 78, 6.3, 0.6, 5.3, 2],
+    ['lunch', 'White rice, cooked', '1 cup (158 g)', 205, 4.3, 44.5, 0.4, 1], ['lunch', 'Chicken adobo', '1 cup', 380, 32, 4, 26, 1],
+    ['dinner', 'Tilapia, cooked', '100 g', 128, 26, 0, 2.7, 1.5], ['dinner', 'Brown rice, cooked', '1 cup (195 g)', 216, 5, 45, 1.8, 1],
+    ['snack', 'Greek yogurt, plain nonfat', '170 g', 100, 17, 6, 0.7, 1],
+  ];
+  for (let i = 1; i <= 13; i++) {
+    if (i === 6) continue; // one missed day
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const wobble = [1, 1.2, 0.9, 1.35, 1, 1.1, 0.95][i % 7];
+    s.days[k] = { entries: menu.map(([slot, name, serving, kcal, p, c, f, sv], j) => ({ id: `seed${i}-${j}`, name, serving, kcal, p, c, f, servings: j === 2 ? sv * wobble : sv, slot, at: d.getTime() + j })) };
+  }
+  s.fasting.history = [14, 16, 15.5, 16.4, 13, 16.2].map((h, i) => { const end = Date.now() - (i + 1) * 864e5; return { start: end - h * 3600e3, end, plan: 16 }; });
+  localStorage.setItem(key, JSON.stringify(s));
+});
+await page.reload({ waitUntil: 'networkidle0' });
+await shot('today-mobile', { fullPage: true });
+await click('[data-act="seg"][data-val="week"]');
+await shot('today-week-mobile', { fullPage: true });
+await page.goto(BASE + '#trends', { waitUntil: 'networkidle0' });
+check('Trends shows logging streak', (await text()).includes('Logging streak'));
+await page.mouse.move(250, 700);
+await shot('trends-mobile', { fullPage: true });
+await click('[data-act="toggle-table"]');
+check('Chart has a table view', !!(await page.$('table.data')));
+await click('[data-act="toggle-table"]');
+
+// 7. Fasting
+await page.goto(BASE + '#fasting', { waitUntil: 'networkidle0' });
+await click('[data-act="fast-plan"][data-plan="14"]');
+await click('[data-act="fast-start"]');
+await wait(2500);
+const clock = await page.$eval('[data-fast-elapsed]', (e) => e.textContent);
+check('Fasting timer runs', /^0:00:0[1-4]$/.test(clock), clock);
+await shot('fasting-mobile', { fullPage: true });
+
+// 8. Offline: reload with network off → app still works from cache and local data
+await page.goto(BASE + '#today', { waitUntil: 'networkidle0' });
+await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+await wait(500);
+await page.setOfflineMode(true);
+await page.reload({ waitUntil: 'domcontentloaded' });
+await wait(800);
+const offTxt = await text();
+check('Offline reload: app opens with data', offTxt.includes('Today') && offTxt.includes('Offline'));
+await shot('today-offline');
+await click('.actions [data-act="log"]');
+await type('#log-q', 'egg');
+await page.click('[data-act="quick-log"][data-id="egg-boiled"]');
+await wait(300);
+await click('.sheet-head [data-act="close-sheet"]');
+const offCount = (await page.evaluate(() => JSON.parse(localStorage.getItem('macros:data:dev-preview')))).days[today].entries.length;
+check('Logging works offline', offCount === after + 1, `${offCount} entries`);
+
+// 9. Sign out while offline → first-time sign-in needs internet
+await page.goto(BASE + '#settings', { waitUntil: 'domcontentloaded' });
+await wait(400);
+await click('[data-act="signout"]');
+await click('[data-act="signout-confirm"]');
+await wait(300);
+check('Signed out offline: sign-in screen asks for internet once', (await text()).includes("You're offline. Connect to the internet once to sign in"));
+await shot('signin-offline');
+await page.setOfflineMode(false);
+
+// 10. Sign back in → data restored (same account)
+await page.reload({ waitUntil: 'networkidle0' });
+await click('[data-act="dev-signin"]');
+check('Sign back in restores the log', (await text()).includes('Meals') && !(await text()).includes('Nothing logged today'));
+
+// 11. Desktop layout + dark mode
+await page.setViewport({ width: 1280, height: 900, deviceScaleFactor: 1 });
+await page.goto(BASE + '#today', { waitUntil: 'networkidle0' });
+await shot('today-desktop');
+await click('[data-act="toggle-theme"]');
+await shot('today-desktop-dark');
+await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+await page.reload({ waitUntil: 'networkidle0' });
+await shot('today-mobile-dark', { fullPage: true });
+await click('[data-act="toggle-theme"]');
+
+check('No console or page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
+await browser.close();
+const failed = results.filter((r) => !r.ok).length;
+console.log(`\n${results.length - failed}/${results.length} checks passed`);
+process.exit(failed ? 1 : 0);
