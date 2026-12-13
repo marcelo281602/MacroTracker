@@ -373,6 +373,7 @@ table.data th{font-weight:600;color:var(--c-ink2);border-top:0}
 .macro-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s2)}
 .macro-grid div{padding:var(--s3);border-radius:16px;background:var(--field-bg);text-align:center}
 .macro-grid b{display:block;font-size:1.125rem;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.macro-grid b small{font-size:.75rem;font-weight:600;color:var(--ink-2);margin-left:1px}
 .macro-grid span{font-size:.6875rem;font-weight:600;color:var(--ink-2);text-transform:uppercase;letter-spacing:.04em}
 
 /* forms */
@@ -409,7 +410,35 @@ body.sheet-open #toast.show{transform:none}
 .points li{display:flex;align-items:center;gap:var(--s3);font-weight:550}
 .points li .ic{width:22px;height:22px;padding:3px;border-radius:50%;background:var(--primary-bg);color:var(--primary-ink);stroke-width:3}
 .signin-box{display:flex;flex-direction:column;gap:var(--s3)}
-.gbtn{min-height:44px;display:flex;justify-content:center}
+/* FlowButton: pill outline; on hover/focus a circle fills from the centre, the text slides and an arrow swaps sides.
+   Only transform and opacity animate. */
+.flow-btn{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;width:100%;height:56px;padding:0 var(--s6) 0 64px;border-radius:var(--r-pill);background:transparent;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ink) 40%,transparent);color:var(--ink);font-weight:600;font-size:1rem;cursor:pointer;transition:transform 200ms var(--ease-out)}
+.flow-btn:disabled{opacity:.55;cursor:progress}
+.flow-btn:active{transform:scale(.95)}
+.flow-fill{position:absolute;z-index:-1;top:50%;left:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:var(--primary-bg);opacity:0;transform:scale(1);transition:transform 800ms cubic-bezier(.19,1,.22,1),opacity 500ms cubic-bezier(.19,1,.22,1)}
+.flow-g{position:absolute;left:8px;top:50%;width:40px;height:40px;margin-top:-20px;border-radius:50%;background:#FFFFFF;display:grid;place-items:center;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.flow-g svg{width:20px;height:20px}
+.flow-text{position:relative;flex:1;display:grid;text-align:center;transition:transform 800ms var(--ease-out)}
+.flow-t1,.flow-t2{grid-area:1/1;transition:opacity 500ms var(--ease-out)}
+.flow-t2{color:var(--primary-ink);opacity:0}
+.flow-arr{position:absolute;top:50%;width:1.125rem;height:1.125rem;margin-top:-.5625rem;transition:transform 800ms cubic-bezier(.34,1.56,.64,1),opacity 400ms var(--ease-out)}
+.flow-arr--out{right:var(--s5);color:var(--ink)}
+.flow-arr--in{left:60px;color:var(--primary-ink);opacity:0;transform:translateX(-36px)}
+@media (hover:hover) and (pointer:fine){
+  .flow-btn:not(:disabled):hover .flow-fill{opacity:1;transform:scale(40)}
+  .flow-btn:not(:disabled):hover .flow-t1{opacity:0}
+  .flow-btn:not(:disabled):hover .flow-t2{opacity:1}
+  .flow-btn:not(:disabled):hover .flow-text{transform:translateX(12px)}
+  .flow-btn:not(:disabled):hover .flow-arr--out{transform:translateX(64px);opacity:0}
+  .flow-btn:not(:disabled):hover .flow-arr--in{transform:none;opacity:1}
+}
+.flow-btn:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.flow-btn:focus-visible .flow-fill,.flow-btn.busy .flow-fill{opacity:1;transform:scale(40)}
+.flow-btn:focus-visible .flow-t1,.flow-btn.busy .flow-t1{opacity:0}
+.flow-btn:focus-visible .flow-t2,.flow-btn.busy .flow-t2{opacity:1}
+.flow-btn:focus-visible .flow-arr--out,.flow-btn.busy .flow-arr--out{transform:translateX(64px);opacity:0}
+.flow-btn:focus-visible .flow-arr--in,.flow-btn.busy .flow-arr--in{transform:none;opacity:1}
+@media (prefers-reduced-motion:reduce){.flow-fill,.flow-text,.flow-arr,.flow-t1,.flow-t2{transition-duration:1ms}}
 .notice{display:flex;gap:var(--s3);align-items:flex-start;padding:var(--s3) var(--s4);border-radius:16px;background:var(--btn-bg);box-shadow:inset 0 0 0 1px var(--btn-border);font-size:.875rem;line-height:1.55;color:var(--ink-2)}
 .notice .ic{margin-top:2px;color:var(--ink)}
 .notice code{font-size:.8125rem;background:var(--field-bg);padding:1px 6px;border-radius:6px;color:var(--ink)}
@@ -424,12 +453,26 @@ body.sheet-open #toast.show{transform:none}
 .option{display:flex;align-items:center;gap:var(--s4);width:100%;min-height:68px;padding:var(--s4) var(--s5);border-radius:20px;background:var(--btn-bg);box-shadow:inset 0 0 0 1px var(--btn-border),var(--shadow-1);text-align:left;transition:transform 140ms var(--ease-out)}
 .option:active{transform:scale(.98)}
 .option b{display:block;font-size:1rem;font-weight:650}
-.option span{display:block;font-size:.8125rem;color:var(--ink-2);margin-top:2px}
+.option .opt-txt{display:block}
+.option .opt-hint{display:block;font-size:.8125rem;color:var(--ink-2);margin-top:2px}
 .option[aria-checked="true"]{background:var(--primary-bg);color:var(--primary-ink);box-shadow:var(--shadow-2)}
-.option[aria-checked="true"] span{color:color-mix(in srgb,var(--primary-ink) 70%,transparent)}
+.option[aria-checked="true"] .opt-hint{color:color-mix(in srgb,var(--primary-ink) 72%,transparent)}
 .ob-nav{display:flex;gap:var(--s3);align-items:center}
 .ob-nav .btn--primary{flex:1}
 .result{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s3)}
+.grams-row{display:flex;align-items:center;gap:var(--s2)}
+.grams-row input{font-size:1.5rem!important;font-weight:700;height:60px!important;text-align:center;letter-spacing:-.02em}
+.grams-row b{font-size:1.125rem;color:var(--ink-2)}
+.nf-suggest{display:flex;flex-wrap:wrap;gap:var(--s2);align-items:center}
+.nf-suggest:empty{display:none}
+.nf-label{width:100%;font-size:.75rem;font-weight:650;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3)}
+.nf-suggest .chip{height:auto;min-height:40px;padding:6px var(--s3);text-align:left;white-space:normal}
+.nf-suggest .chip.on{background:var(--primary-bg);color:var(--primary-ink);box-shadow:none}
+.nf-source{font-size:.8125rem;color:var(--ink-2);margin-top:calc(var(--s2) * -1)}
+.pace{display:flex;flex-direction:column;gap:var(--s3);padding:var(--s4) var(--s5);border-radius:20px;background:var(--btn-bg);box-shadow:inset 0 0 0 1px var(--btn-border);animation:viewIn 360ms var(--ease-out) both}
+.pace-h{font-weight:650}.pace-h span{font-weight:500;color:var(--ink-2);font-size:.875rem;margin-left:4px}
+.pace-chips{margin-top:0}
+.pace-note{font-size:.8125rem;line-height:1.55;color:var(--ink-2)}
 
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important}
@@ -523,6 +566,7 @@ const PLANS = [12, 14, 16, 18, 20];
    Offline food list — typical values per serving (estimates).
    [id, name, serving, kcal, protein g, carbs g, fat g]
    ========================================================= */
+function gramsOf(serving) { const m = String(serving || '').match(/(\d+(?:\.\d+)?)\s*g\b/); return m ? Number(m[1]) : null; }
 const FOODS = [
   ['rice', 'White rice, cooked', '1 cup (158 g)', 205, 4.3, 44.5, 0.4],
   ['rice-brown', 'Brown rice, cooked', '1 cup (195 g)', 216, 5, 45, 1.8],
@@ -606,7 +650,7 @@ const FOODS = [
   ['oj', 'Orange juice', '1 cup', 112, 1.7, 26, 0.5],
   ['milk-tea', 'Milk tea with pearls', '16 oz', 400, 4, 70, 12],
   ['beer', 'Beer, regular', '1 bottle (330 ml)', 145, 1.5, 12, 0],
-].map(([id, name, serving, kcal, p, c, f]) => ({ id, name, serving, kcal, p, c, f }));
+].map(([id, name, serving, kcal, p, c, f]) => ({ id, name, serving, kcal, p, c, f, g: gramsOf(serving) }));
 
 /* =========================================================
    Account & storage (everything lives on the device)
@@ -644,21 +688,33 @@ const ACTIVITY = {
   very: { f: 1.725, label: 'Very active', hint: 'Hard exercise 6–7 days a week or a physical job' },
 };
 const GOALS = {
-  lose: { label: 'Lose weight', hint: 'About 0.5 kg a week' },
+  lose: { label: 'Lose weight', hint: 'Choose your pace next' },
   maintain: { label: 'Stay where I am', hint: 'Keep my current weight' },
   gain: { label: 'Build muscle', hint: 'Slow, lean gain' },
 };
+const PACES = {
+  lose: [[0.25, 'Gentle'], [0.5, 'Steady'], [0.75, 'Faster'], [1, 'Fastest']],
+  gain: [[0.25, 'Lean'], [0.5, 'Faster']],
+};
+const PACE_MAX = { lose: 1, gain: 0.5 };
+const g2 = (n) => String(Math.round((n || 0) * 100) / 100);
+const paceText = (kg, units) => units === 'imperial' ? `${g1(kg * 2.2046)} lb` : `${g2(kg)} kg`;
 function calcTargets(p) {
   const sexAdj = p.sex === 'male' ? 5 : p.sex === 'female' ? -161 : -78;
   const bmr = 10 * p.weightKg + 6.25 * p.heightCm - 5 * p.age + sexAdj; // Mifflin–St Jeor
   const tdee = bmr * ACTIVITY[p.activity].f;
-  let kcal = tdee + (p.goal === 'lose' ? -500 : p.goal === 'gain' ? 300 : 0);
-  if (p.goal === 'lose') kcal = Math.max(kcal, p.sex === 'male' ? 1500 : 1200);
+  // ~7,700 kcal per kg of body weight change, spread over 7 days.
+  const pace = p.goal === 'maintain' ? 0 : clamp(Number(p.pace) || (p.goal === 'gain' ? 0.25 : 0.5), 0.1, p.goal === 'gain' ? 0.5 : 1);
+  const delta = Math.round((pace * 7700) / 7);
+  let kcal = tdee + (p.goal === 'lose' ? -delta : p.goal === 'gain' ? delta : 0);
+  const floor = p.sex === 'male' ? 1500 : 1200;
+  const floored = p.goal === 'lose' && kcal < floor;
+  if (floored) kcal = floor;
   kcal = Math.round(kcal / 10) * 10;
   const protein = Math.round(p.weightKg * (p.goal === 'maintain' ? 1.4 : 1.6));
   const fat = Math.round((kcal * 0.27) / 9);
   const carbs = Math.max(0, Math.round((kcal - protein * 4 - fat * 9) / 4));
-  return { kcal, protein, carbs, fat, bmr: Math.round(bmr), tdee: Math.round(tdee) };
+  return { kcal, protein, carbs, fat, bmr: Math.round(bmr), tdee: Math.round(tdee), pace, delta, floored, floor };
 }
 const dayEntries = (k) => (S.days[k] && S.days[k].entries) || [];
 const sumEntries = (es) => es.reduce((t, e) => { const s = e.servings || 1; t.kcal += e.kcal * s; t.p += e.p * s; t.c += e.c * s; t.f += e.f * s; return t; }, { kcal: 0, p: 0, c: 0, f: 0 });
@@ -711,7 +767,7 @@ function recentFoods(limit = 30) {
       const key = `${e.name}|${e.serving}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      out.push({ id: String(out.length), name: e.name, serving: e.serving, kcal: e.kcal, p: e.p, c: e.c, f: e.f });
+      out.push({ id: String(out.length), name: e.name, serving: e.serving, g: e.g || gramsOf(e.serving), kcal: e.kcal, p: e.p, c: e.c, f: e.f });
       if (out.length >= limit) return out;
     }
   }
@@ -1139,43 +1195,58 @@ function signinView() {
     <div class="signin-box">
       ${offline ? `<p class="notice">${ic('wifi-off')}<span>You're offline. Connect to the internet once to sign in with Google. After that, ${esc(CFG.appName)} works without a connection.</span></p>` : ''}
       ${CFG.googleClientId
-        ? `<div id="gbtn" class="gbtn" ${offline ? 'hidden' : ''}></div><p id="g-err" class="notice" hidden></p>`
+        ? `${offline ? '' : `<button type="button" class="flow-btn" data-act="google-signin" id="gbtn" disabled aria-label="Continue with Google">
+            <span class="flow-fill" aria-hidden="true"></span>
+            <span class="flow-g" aria-hidden="true">${googleG()}</span>
+            <svg class="ic flow-arr flow-arr--in" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+            <span class="flow-text"><span class="flow-t1">Continue with Google</span><span class="flow-t2" aria-hidden="true">Continue with Google</span></span>
+            <svg class="ic flow-arr flow-arr--out" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+          </button>`}<p id="g-err" class="notice" role="alert" hidden></p>`
         : `<p class="notice">${ic('info')}<span>Google sign-in isn't set up yet. Add your OAuth client ID to <code>config.js</code>.</span></p>`}
       ${!CFG.googleClientId && IS_LOCAL ? `<button type="button" class="btn btn--primary btn--block" data-act="dev-signin">Continue in developer preview</button>` : ''}
       <p class="fine">Google is used only to sign you in. Your food log stays on this device. <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p>
     </div>
   </main>`;
 }
-let gsiLoading = false;
+let gsiLoading = false, tokenClient = null;
+const googleG = () => `<svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>`;
+function signinError(msg) {
+  const e = $('#g-err'), b = $('#gbtn');
+  if (b) { b.classList.remove('busy'); b.disabled = false; }
+  if (e) { e.hidden = !msg; e.textContent = msg || ''; }
+}
 function mountSignin() {
   if (!CFG.googleClientId || !navigator.onLine) return;
-  const draw = () => {
-    const box = $('#gbtn'); if (!box) return;
-    window.google.accounts.id.initialize({ client_id: CFG.googleClientId, callback: onGoogleCredential, auto_select: false, ux_mode: 'popup', itp_support: true });
-    window.google.accounts.id.renderButton(box, { theme: resolvedTheme() === 'dark' ? 'filled_black' : 'outline', size: 'large', shape: 'pill', text: 'continue_with', logo_alignment: 'left', width: Math.min(360, box.clientWidth || 320) });
+  const ready = () => {
+    // Google's token client allows our own button (Google Identity branding still applies: G logo + "Continue with Google").
+    tokenClient = window.google.accounts.oauth2.initTokenClient({
+      client_id: CFG.googleClientId,
+      scope: 'openid email profile',
+      callback: onGoogleToken,
+      error_callback: (err) => signinError(err && err.type === 'popup_closed' ? 'Sign-in was cancelled.' : err && err.type === 'popup_failed_to_open' ? 'Your browser blocked the Google pop-up. Allow pop-ups for this site and try again.' : 'Google sign-in failed. Please try again.'),
+    });
+    const b = $('#gbtn'); if (b) b.disabled = false;
   };
-  if (window.google && window.google.accounts) return draw();
+  if (window.google && window.google.accounts && window.google.accounts.oauth2) return ready();
   if (gsiLoading) return;
   gsiLoading = true;
   const s = document.createElement('script');
   s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
-  s.onload = () => { gsiLoading = false; draw(); };
-  s.onerror = () => { gsiLoading = false; const e = $('#g-err'); if (e) { e.hidden = false; e.textContent = 'Could not reach Google. Check your connection and try again.'; } };
+  s.onload = () => { gsiLoading = false; ready(); };
+  s.onerror = () => { gsiLoading = false; signinError('Could not reach Google. Check your connection and try again.'); };
   document.head.appendChild(s);
 }
-function decodeJwt(t) {
-  const part = t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-  const bin = atob(part);
-  return JSON.parse(decodeURIComponent([...bin].map((c) => '%' + c.charCodeAt(0).toString(16).padStart(2, '0')).join('')));
-}
-function onGoogleCredential(resp) {
+async function onGoogleToken(resp) {
+  if (!resp || resp.error || !resp.access_token) return signinError(resp && resp.error === 'access_denied' ? 'Sign-in was cancelled.' : 'Google sign-in failed. Please try again.');
   try {
-    const p = decodeJwt(resp.credential);
-    // Basic sanity checks. Real verification of the signature belongs on a server (needed only for cloud sync).
-    if (p.aud !== CFG.googleClientId || !['accounts.google.com', 'https://accounts.google.com'].includes(p.iss)) throw new Error('Unexpected token');
+    // Google validates the token when it answers this request, so the profile is trustworthy.
+    const r = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', { headers: { Authorization: `Bearer ${resp.access_token}` } });
+    if (!r.ok) throw new Error('userinfo ' + r.status);
+    const p = await r.json();
+    if (!p.sub) throw new Error('no sub');
     signIn({ sub: 'g_' + p.sub, name: p.name || p.given_name || '', given: p.given_name || '', email: p.email || '', provider: 'google' });
   } catch {
-    const e = $('#g-err'); if (e) { e.hidden = false; e.textContent = 'Sign-in failed. Please try again.'; }
+    signinError('Signed in with Google, but could not load your profile. Please try again.');
   }
 }
 function signIn(acc) {
@@ -1198,7 +1269,7 @@ function onboardingView() {
     <div class="ob-card">${OB_VIEWS[ob.step]()}</div>
   </main>`;
 }
-const optionBtn = (field, v, label, hint) => `<button type="button" class="option" role="radio" aria-checked="${ui.ob[field] === v}" data-act="ob-pick" data-field="${field}" data-val="${v}"><span><b>${esc(label)}</b>${hint ? `<span>${esc(hint)}</span>` : ''}</span></button>`;
+const optionBtn = (field, v, label, hint) => `<button type="button" class="option" role="radio" aria-checked="${ui.ob[field] === v}" data-act="ob-pick" data-field="${field}" data-val="${v}"><span class="opt-txt"><b>${esc(label)}</b>${hint ? `<span class="opt-hint">${esc(hint)}</span>` : ''}</span></button>`;
 const obNav = (nextLabel = 'Continue', disabled = false) => `<div class="ob-nav"><button type="button" class="btn" data-act="ob-back" aria-label="Back">${ic('chev-left')}</button><button type="button" class="btn btn--primary" data-act="ob-next" ${disabled ? 'disabled' : ''}>${nextLabel}</button></div>`;
 const OB_VIEWS = {
   welcome: () => `<h1>Hi${account.given ? ' ' + esc(account.given) : ''}. Let's set your daily targets.</h1>
@@ -1206,7 +1277,18 @@ const OB_VIEWS = {
     <div class="ob-nav"><button type="button" class="btn btn--primary" data-act="ob-go" data-to="goal">Get started</button></div>
     <button type="button" class="link" data-act="ob-go" data-to="manual" style="align-self:flex-start">I already know my targets</button>
     ${S.targets ? '<button type="button" class="link" data-act="ob-cancel" style="align-self:flex-start">Keep my current targets</button>' : ''}`,
-  goal: () => `<h1>What's your goal?</h1><div class="options" role="radiogroup" aria-label="Goal">${Object.entries(GOALS).map(([v, o]) => optionBtn('goal', v, o.label, o.hint)).join('')}</div>${obNav('Continue', !ui.ob.goal)}`,
+  goal: () => {
+    const o = ui.ob, g = o.goal, list = PACES[g];
+    const custom = o.paceCustom;
+    const paceOk = !list || (custom ? num(o.pace) >= 0.1 && num(o.pace) <= PACE_MAX[g] : !!o.pace);
+    const picker = list ? `<div class="pace" role="group" aria-labelledby="pace-h">
+        <div class="pace-h" id="pace-h">How fast? <span>per week</span></div>
+        <div class="chips chips--wrap pace-chips" role="radiogroup" aria-label="Pace per week">${list.map(([kg, l]) => `<button type="button" class="chip" role="radio" aria-checked="${!custom && Number(o.pace) === kg}" data-act="ob-pace" data-val="${kg}">${paceText(kg, o.units)} <small>${l}</small></button>`).join('')}<button type="button" class="chip" role="radio" aria-checked="${!!custom}" data-act="ob-pace" data-val="custom">Custom</button></div>
+        ${custom ? `<label class="field"><span>Your pace, kg per week</span><input data-ob="pace" inputmode="decimal" value="${o.pace ?? ''}" placeholder="e.g. 0.6" enterkeyhint="done"><small>Between 0.1 and ${PACE_MAX[g]} kg a week.</small></label>` : ''}
+        <p class="pace-note">${g === 'lose' ? 'Most people do best losing 0.25–0.5 kg a week. Faster plans are harder to stick to.' : 'Slow gain keeps it mostly muscle. Pair it with strength training.'}</p>
+      </div>` : '';
+    return `<h1>What's your goal?</h1><div class="options" role="radiogroup" aria-label="Goal">${Object.entries(GOALS).map(([v, x]) => optionBtn('goal', v, x.label, v === g && o.pace && list ? `${paceText(num(o.pace), o.units)} a week` : x.hint)).join('')}</div>${picker}${obNav('Continue', !g || !paceOk)}`;
+  },
   you: () => `<h1>A bit about you</h1><p class="lead">Used only to estimate how much energy your body uses.</p>
     <div class="options" role="radiogroup" aria-label="Sex">${optionBtn('sex', 'female', 'Female')}${optionBtn('sex', 'male', 'Male')}${optionBtn('sex', 'unspecified', 'Prefer not to say', 'We use an average of both')}</div>
     <label class="field"><span>Age</span><input name="age" data-ob="age" inputmode="numeric" placeholder="e.g. 28" value="${ui.ob.age ?? ''}" enterkeyhint="next"><small>${ui.ob.age && ui.ob.age < 18 ? 'Under 18? Ask a doctor for targets; these formulas are made for adults.' : 'Between 13 and 100.'}</small></label>
@@ -1224,7 +1306,10 @@ const OB_VIEWS = {
   activity: () => `<h1>How active are you?</h1><div class="options" role="radiogroup" aria-label="Activity">${Object.entries(ACTIVITY).map(([v, o]) => optionBtn('activity', v, o.label, o.hint)).join('')}</div>${obNav('See my targets', !ui.ob.activity)}`,
   result: () => {
     const p = obProfile(), t = calcTargets(p);
-    const why = p.goal === 'lose' ? `about 500 less than that, to lose roughly 0.5 kg a week` : p.goal === 'gain' ? `about 300 more than that, for slow, lean muscle gain` : `about the same, to keep your weight steady`;
+    const pc = paceText(t.pace, p.units);
+    const why = p.goal === 'lose'
+      ? (t.floored ? `${r0(t.tdee - t.kcal)} less than that. A ${pc} weekly pace would go below the ${r0(t.floor)} kcal minimum, so we kept you at the minimum; expect a bit slower progress` : `about ${r0(t.delta)} less than that, to lose roughly ${pc} a week`)
+      : p.goal === 'gain' ? `about ${r0(t.delta)} more than that, to gain roughly ${pc} a week` : `about the same, to keep your weight steady`;
     return `<h1>Your daily targets</h1>
       <div class="card card--onyx" style="padding:var(--s5)"><div class="card-label">Calories</div><div class="kpi-value"><span class="num">${r0(t.kcal)}</span><span class="unit">kcal a day</span></div>
         <p class="kpi-caption" style="margin-top:var(--s2)">Your body uses about ${r0(t.tdee)} kcal a day. Your target is ${why}.</p></div>
@@ -1248,7 +1333,7 @@ function bodyValid() {
 function obProfile() {
   const o = ui.ob, imp = o.units === 'imperial';
   return {
-    goal: o.goal, sex: o.sex, age: num(o.age), activity: o.activity, units: o.units,
+    goal: o.goal, pace: o.goal === 'maintain' ? 0 : num(o.pace), sex: o.sex, age: num(o.age), activity: o.activity, units: o.units,
     heightCm: imp ? (num(o.ft) * 12 + (num(o.inch) || 0)) * 2.54 : num(o.cm),
     weightKg: imp ? num(o.lb) * 0.4536 : num(o.kg),
   };
@@ -1430,7 +1515,7 @@ const logCtx = { slot: 'lunch', day: null, tab: 'recent', q: '', recent: [], foo
 const logDay = () => logCtx.day || ui.dayKey || todayKey();
 function addEntries(day, items) {
   S.days[day] = S.days[day] || { entries: [] };
-  const made = items.map((it) => ({ id: uid(), name: it.name, serving: it.serving || '1 serving', kcal: +it.kcal || 0, p: +it.p || 0, c: +it.c || 0, f: +it.f || 0, servings: it.servings || 1, slot: it.slot, at: Date.now() }));
+  const made = items.map((it) => ({ id: uid(), name: it.name, serving: it.serving || '1 serving', g: it.g || gramsOf(it.serving) || null, kcal: +it.kcal || 0, p: +it.p || 0, c: +it.c || 0, f: +it.f || 0, servings: it.servings || 1, slot: it.slot, at: Date.now() }));
   S.days[day].entries.push(...made);
   save(); render(); haptic();
   return made.map((m) => m.id);
@@ -1489,13 +1574,47 @@ function logListHtml() {
   }
   return '';
 }
+const nf = { base: null, baseName: '' };
 function newFoodForm() {
+  nf.base = null; nf.baseName = '';
   return `<form class="form" data-form="newfood" novalidate>
-    <label class="field"><span>Name</span><input name="name" required placeholder="e.g. Protein bar" value="${esc(logCtx.q)}" autocomplete="off"><span class="err" hidden>Give the food a name.</span></label>
-    <label class="field"><span>Serving</span><input name="serving" placeholder="e.g. 1 bar (60 g)" autocomplete="off"></label>
-    <div class="grid2"><label class="field"><span>Calories (kcal)</span><input name="kcal" inputmode="numeric" required><span class="err" hidden>Enter calories.</span></label><label class="field"><span>Protein g</span><input name="p" inputmode="decimal"></label><label class="field"><span>Carbs g</span><input name="c" inputmode="decimal"></label><label class="field"><span>Fat g</span><input name="f" inputmode="decimal"></label></div>
+    <label class="field"><span>Name</span><input name="name" required placeholder="e.g. Rice, protein bar" value="${esc(logCtx.q)}" autocomplete="off"><span class="err" hidden>Give the food a name.</span></label>
+    <div id="nf-suggest" class="nf-suggest" aria-live="polite"></div>
+    <div class="grid2">
+      <label class="field"><span>Weight (g)</span><input name="grams" inputmode="decimal" placeholder="e.g. 50" autocomplete="off"><small>Leave empty if you don't weigh it</small></label>
+      <label class="field"><span>Serving name</span><input name="serving" placeholder="e.g. 1 bar" autocomplete="off"></label>
+    </div>
+    <p id="nf-source" class="nf-source" hidden></p>
+    <div class="grid2"><label class="field"><span>Calories (kcal)</span><input name="kcal" inputmode="decimal" required><span class="err" hidden>Enter calories.</span></label><label class="field"><span>Protein g</span><input name="p" inputmode="decimal"></label><label class="field"><span>Carbs g</span><input name="c" inputmode="decimal"></label><label class="field"><span>Fat g</span><input name="f" inputmode="decimal"></label></div>
+    <label class="check"><input type="checkbox" name="per100"> These numbers are per 100 g (from the label)</label>
     <label class="check"><input type="checkbox" name="lognow" checked> Also add it to ${slotLabel(logCtx.slot)} now</label>
     <button type="submit" class="btn btn--primary btn--block">Save food</button></form>`;
+}
+function nfMatches(q) {
+  const toks = q.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!toks.length) return [];
+  return [...S.customFoods.map((f) => ({ ...f, src: 'mine' })), ...FOODS.map((f) => ({ ...f, src: 'db' }))]
+    .filter((f) => f.g && toks.every((t) => f.name.toLowerCase().includes(t))).slice(0, 4);
+}
+function nfRecalc(form) {
+  const w = num(form.elements.grams.value);
+  if (!nf.base || !(w > 0)) return;
+  const set = (n, v) => { form.elements[n].value = n === 'kcal' ? String(Math.round(v)) : g1(v); };
+  set('kcal', nf.base.kcal * w); set('p', nf.base.p * w); set('c', nf.base.c * w); set('f', nf.base.f * w);
+  form.elements.per100.checked = false;
+  const src = $('#nf-source', form); src.hidden = false; src.textContent = `Calculated for ${g1(w)} g from ${nf.baseName}. You can still edit the numbers.`;
+}
+function mountNewFood(el) {
+  const form = $('[data-form="newfood"]', el); if (!form) return;
+  const box = $('#nf-suggest', form);
+  const suggest = () => {
+    const m = nfMatches(form.elements.name.value);
+    box.innerHTML = m.length ? `<span class="nf-label">Fill in from</span>${m.map((f) => `<button type="button" class="chip${nf.baseName === f.name ? ' on' : ''}" data-act="nf-use" data-src="${f.src}" data-id="${esc(f.id)}">${esc(f.name)} <small>${r0((f.kcal / f.g) * 100)} kcal/100 g</small></button>`).join('')}` : '';
+  };
+  form.elements.name.addEventListener('input', suggest);
+  form.elements.grams.addEventListener('input', () => nfRecalc(form));
+  ['kcal', 'p', 'c', 'f'].forEach((n) => form.elements[n].addEventListener('input', () => { if (nf.base) { nf.base = null; nf.baseName = ''; const src = $('#nf-source', form); src.hidden = false; src.textContent = 'Entered by hand.'; suggest(); } }));
+  suggest();
 }
 function savedMealRow(m) {
   const t = sumEntries(m.items);
@@ -1503,6 +1622,7 @@ function savedMealRow(m) {
     <button type="button" class="add-btn" data-act="log-saved" data-id="${m.id}" aria-label="Add ${esc(m.name)} to ${slotLabel(logCtx.slot)}">${ic('plus')}</button></li>`;
 }
 function mountLog(el) {
+  mountNewFood(el);
   const q = $('#log-q', el);
   if (!q) return;
   q.addEventListener('input', () => {
@@ -1519,19 +1639,38 @@ function findFood(src, id) {
   return null;
 }
 function macroGrid(f, s) {
-  return `<div class="macro-grid">${[['kcal', f.kcal], ['Protein', f.p], ['Carbs', f.c], ['Fat', f.f]].map(([l, v], i) => `<div><b>${i ? g1(v * s) : r0(v * s)}</b><span>${i ? l + ' g' : 'kcal'}</span></div>`).join('')}</div>`;
+  return `<div class="macro-grid">${[['kcal', f.kcal], ['Protein', f.p], ['Carbs', f.c], ['Fat', f.f]].map(([l, v], i) => `<div><b>${i ? g1(v * s) : r0(v * s)}${i ? '<small>g</small>' : ''}</b><span>${i ? l : 'kcal'}</span></div>`).join('')}</div>`;
 }
 function foodDetailHtml(f, mode) {
-  const s = logCtx.servings;
+  const s = logCtx.servings, grams = logCtx.unit === 'g' && f.g;
+  logCtx.mode = mode;
   return `${sheetHead(f.name, { back: mode === 'edit' ? null : 'log-back' })}
-    <p class="muted">${esc(f.serving || '1 serving')} per serving</p>
+    <p class="muted">${esc(f.serving || '1 serving')} per serving${f.g ? ` · ${r0((f.kcal / f.g) * 100)} kcal per 100 g` : ''}</p>
     ${mode === 'edit' ? `<div class="chips slots" role="radiogroup" aria-label="Meal">${SLOTS.map((x) => `<button type="button" class="chip" role="radio" aria-checked="${x.id === logCtx.slot}" data-act="log-slot" data-slot="${x.id}" data-keep="1">${x.label}</button>`).join('')}</div>` : ''}
-    <div class="stepper"><button type="button" class="step" data-act="step" data-d="-1" aria-label="Fewer servings">−</button><output id="srv" aria-live="polite">${g1(s)}</output><button type="button" class="step" data-act="step" data-d="1" aria-label="More servings">+</button></div>
-    <p class="muted" style="text-align:center;margin-top:-8px;font-size:.8125rem">servings</p>
+    ${f.g ? segmented('logUnit', [['srv', 'Servings'], ['g', 'Grams']], grams ? 'g' : 'srv') : ''}
+    ${grams
+      ? `<label class="field grams"><span>Weight in grams</span><div class="grams-row"><input id="grams" inputmode="decimal" enterkeyhint="done" value="${g1(s * f.g)}" aria-describedby="grams-hint"><b>g</b></div><small id="grams-hint">Weigh it on a kitchen scale for the most accurate numbers.</small></label>`
+      : `<div class="stepper"><button type="button" class="step" data-act="step" data-d="-1" aria-label="Fewer servings">−</button><output id="srv" aria-live="polite">${g1(s)}</output><button type="button" class="step" data-act="step" data-d="1" aria-label="More servings">+</button></div>
+    <p class="muted" style="text-align:center;margin-top:-8px;font-size:.8125rem">servings</p>`}
     <div id="detail-macros">${macroGrid(f, s)}</div>
     ${mode === 'edit'
       ? `<button type="button" class="btn btn--primary btn--block" data-act="entry-save">Save changes</button><button type="button" class="btn btn--block btn--danger" data-act="entry-delete">${ic('trash')}Remove</button>`
       : `<button type="button" class="btn btn--primary btn--block" data-act="detail-add">Add to ${slotLabel(logCtx.slot)}</button>`}`;
+}
+function mountDetail(el) {
+  const gi = $('#grams', el); if (!gi) return;
+  gi.addEventListener('input', () => {
+    const v = num(gi.value), f = logCtx.food, ok = v > 0 && v <= 5000;
+    gi.setAttribute('aria-invalid', String(!ok && gi.value !== ''));
+    if (ok) { logCtx.servings = v / f.g; $('#detail-macros', el).innerHTML = macroGrid(f, logCtx.servings); }
+    const btn = $('[data-act="detail-add"],[data-act="entry-save"]', el); if (btn) btn.disabled = !ok;
+  });
+}
+const openDetail = (f, mode) => openSheet(foodDetailHtml(f, mode), { label: f.name, onMount: mountDetail });
+// An entry logged by weight is stored as "<n> g" with values for exactly that weight.
+function byWeight(f, servings) {
+  const grams = Math.round(servings * f.g * 10) / 10;
+  return { ...f, serving: `${g1(grams)} g`, g: grams, kcal: f.kcal * servings, p: f.p * servings, c: f.c * servings, f: f.f * servings };
 }
 const STEPS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
 function stepServings(dir) {
@@ -1611,6 +1750,7 @@ const ACTIONS = {
     else if (name === 'trendRange') ui.trendRange = Number(val);
     else if (name === 'theme') { localStorage.setItem(THEME_KEY, val); }
     else if (name === 'obUnits') { ui.ob.units = val; }
+    else if (name === 'logUnit') { logCtx.unit = val; ui.segFrom = null; openDetail(logCtx.food, logCtx.mode); const gi = $('#grams'); if (gi) { gi.focus(); gi.select(); } return; }
     render();
   },
   'toggle-theme': () => { localStorage.setItem(THEME_KEY, resolvedTheme() === 'dark' ? 'light' : 'dark'); render(); },
@@ -1637,13 +1777,21 @@ const ACTIONS = {
     logCtx.tab = b.dataset.tab; logCtx.createOpen = !!b.dataset.create;
     const q = logCtx.q; logCtx.q = '';
     openSheet(logHtml(), { label: 'Log food', onMount: mountLog });
-    if (logCtx.createOpen) { const n = $('[data-form="newfood"] [name=name]', sheet.el); if (n) { n.value = q; n.focus(); } }
+    if (logCtx.createOpen) { const n = $('[data-form="newfood"] [name=name]', sheet.el); if (n) { n.value = q; n.dispatchEvent(new Event('input')); n.focus(); } }
   },
-  'food-detail': (b) => { const f = findFood(b.dataset.src, b.dataset.id); if (!f) return; logCtx.food = f; logCtx.servings = 1; openSheet(foodDetailHtml(f, 'add'), { label: f.name }); },
+  'food-detail': (b) => { const f = findFood(b.dataset.src, b.dataset.id); if (!f) return; logCtx.food = f; logCtx.servings = 1; logCtx.unit = logCtx.unit === 'g' && f.g ? 'g' : 'srv'; openDetail(f, 'add'); },
   'log-back': () => openSheet(logHtml(), { label: 'Log food', onMount: mountLog }),
+  'nf-use': (b) => {
+    const f = findFood(b.dataset.src, b.dataset.id), form = b.closest('form'); if (!f || !f.g) return;
+    nf.base = { kcal: f.kcal / f.g, p: f.p / f.g, c: f.c / f.g, f: f.f / f.g }; nf.baseName = f.name;
+    if (!(num(form.elements.grams.value) > 0)) form.elements.grams.value = String(f.g);
+    $$('#nf-suggest .chip', form).forEach((c) => c.classList.toggle('on', c === b));
+    nfRecalc(form);
+    form.elements.grams.focus(); form.elements.grams.select();
+  },
   'log-clear': () => { const q = $('#log-q'); if (!q) return; q.value = ''; q.dispatchEvent(new Event('input')); q.focus(); },
   step: (b) => stepServings(Number(b.dataset.d)),
-  'detail-add': () => { logFood(logCtx.food, logCtx.servings); openSheet(logHtml(), { label: 'Log food', onMount: mountLog }); },
+  'detail-add': () => { if (logCtx.unit === 'g' && logCtx.food.g) logFood(byWeight(logCtx.food, logCtx.servings), 1); else logFood(logCtx.food, logCtx.servings); openSheet(logHtml(), { label: 'Log food', onMount: mountLog }); },
   'quick-log': (b) => {
     const f = findFood(b.dataset.src, b.dataset.id); if (!f) return;
     logFood(f, 1);
@@ -1659,12 +1807,13 @@ const ACTIONS = {
   },
   'edit-entry': (b) => {
     const day = b.dataset.day, e = dayEntries(day).find((x) => x.id === b.dataset.id); if (!e) return;
-    Object.assign(logCtx, { day, slot: e.slot, food: e, servings: e.servings || 1, editId: e.id });
-    openSheet(foodDetailHtml(e, 'edit'), { label: e.name });
+    Object.assign(logCtx, { day, slot: e.slot, food: e, servings: e.servings || 1, editId: e.id, unit: e.g && /^\d+(\.\d+)? g$/.test(e.serving) ? 'g' : 'srv' });
+    openDetail(e, 'edit');
   },
   'entry-save': () => {
     const e = dayEntries(logCtx.day).find((x) => x.id === logCtx.editId); if (!e) return closeSheet();
-    e.servings = logCtx.servings; e.slot = logCtx.slot; save(); closeSheet(); render(); toast('Saved');
+    if (logCtx.unit === 'g' && e.g) { Object.assign(e, byWeight(e, logCtx.servings)); e.servings = 1; } else e.servings = logCtx.servings;
+    e.slot = logCtx.slot; save(); closeSheet(); render(); toast('Saved');
   },
   'entry-delete': () => {
     const day = logCtx.day, list = S.days[day].entries, i = list.findIndex((x) => x.id === logCtx.editId); if (i < 0) return closeSheet();
@@ -1719,10 +1868,24 @@ const ACTIONS = {
     try { window.google && window.google.accounts && window.google.accounts.id.disableAutoSelect(); } catch {}
     localStorage.removeItem(ACCOUNT_KEY); account = null; S = null; closeSheet(); location.hash = ''; render();
   },
+  'google-signin': (b) => {
+    if (!tokenClient) return;
+    signinError('');
+    b.classList.add('busy'); b.disabled = true;
+    tokenClient.requestAccessToken({ prompt: '' });
+  },
   'dev-signin': () => { if (!IS_LOCAL || CFG.googleClientId) return; signIn({ sub: 'dev-preview', name: 'Preview User', given: 'there', email: 'preview@localhost', provider: 'dev' }); },
   // onboarding
   'ob-go': (b) => { ui.ob.step = b.dataset.to; if (b.dataset.to === 'manual') ui.ob.manual = ui.ob.manual || null; render(); },
-  'ob-pick': (b) => { ui.ob[b.dataset.field] = b.dataset.val; render(); },
+  'ob-pick': (b) => {
+    const f = b.dataset.field, v = b.dataset.val;
+    if (f === 'goal' && ui.ob.goal !== v) { ui.ob.paceCustom = false; ui.ob.pace = v === 'lose' ? 0.5 : v === 'gain' ? 0.25 : 0; }
+    ui.ob[f] = v; render();
+  },
+  'ob-pace': (b) => {
+    if (b.dataset.val === 'custom') { ui.ob.paceCustom = true; ui.ob.pace = null; render(); const i = $('[data-ob="pace"]'); if (i) i.focus(); return; }
+    ui.ob.paceCustom = false; ui.ob.pace = Number(b.dataset.val); render();
+  },
   'ob-next': () => { const i = OB_STEPS.indexOf(ui.ob.step); ui.ob.step = OB_STEPS[Math.min(OB_STEPS.length - 1, i + 1)]; render(); },
   'ob-back': () => { const i = OB_STEPS.indexOf(ui.ob.step); ui.ob.step = OB_STEPS[Math.max(0, i - 1)]; render(); },
   'ob-adjust': () => { const t = calcTargets(obProfile()); ui.ob.manual = t; ui.ob.step = 'manual'; render(); },
@@ -1730,7 +1893,7 @@ const ACTIONS = {
   'ob-cancel': () => { S.onboarded = true; save(); location.hash = 'settings'; render(); },
 };
 function profileToOb(p) {
-  const o = { goal: p.goal, sex: p.sex, age: p.age, activity: p.activity, units: p.units || 'metric' };
+  const o = { goal: p.goal, pace: p.pace, paceCustom: p.pace && !(PACES[p.goal] || []).some(([kg]) => kg === p.pace), sex: p.sex, age: p.age, activity: p.activity, units: p.units || 'metric' };
   if (o.units === 'imperial') { const inches = p.heightCm / 2.54; o.ft = Math.floor(inches / 12); o.inch = Math.round(inches % 12); o.lb = Math.round(p.weightKg / 0.4536); }
   else { o.cm = Math.round(p.heightCm); o.kg = Math.round(p.weightKg * 10) / 10; }
   return o;
@@ -1757,7 +1920,7 @@ document.addEventListener('input', (e) => {
   ui.ob[k] = k === 'age' ? (e.target.value === '' ? null : Math.round(num(e.target.value))) : e.target.value;
   // update the Continue button and helper text without re-rendering the input
   const step = ui.ob.step;
-  const valid = step === 'you' ? (ui.ob.sex && ui.ob.age >= 13 && ui.ob.age <= 100) : step === 'body' ? bodyValid() : true;
+  const valid = step === 'you' ? (ui.ob.sex && ui.ob.age >= 13 && ui.ob.age <= 100) : step === 'body' ? bodyValid() : step === 'goal' ? (num(ui.ob.pace) >= 0.1 && num(ui.ob.pace) <= (PACE_MAX[ui.ob.goal] || 1)) : true;
   const next = $('[data-act="ob-next"]'); if (next) next.disabled = !valid;
   if (k === 'age') { const small = e.target.parentElement.querySelector('small'); if (small) small.textContent = ui.ob.age && ui.ob.age < 18 ? 'Under 18? Ask a doctor for targets; these formulas are made for adults.' : 'Between 13 and 100.'; }
 });
@@ -1788,14 +1951,18 @@ document.addEventListener('submit', (e) => {
     const name = form.elements.name.value.trim(), kcal = fieldNum(form, 'kcal');
     const bad1 = showErr(form.elements.name, !name), bad2 = showErr(form.elements.kcal, !(kcal >= 0 && kcal <= 5000));
     if (bad1 || bad2) return;
-    const food = { id: uid(), name, serving: form.elements.serving.value.trim() || '1 serving', kcal, p: fieldNum(form, 'p') || 0, c: fieldNum(form, 'c') || 0, f: fieldNum(form, 'f') || 0 };
+    const w = fieldNum(form, 'grams'), grams = w > 0 && w <= 5000 ? w : null;
+    const k = form.elements.per100.checked && grams ? grams / 100 : 1;
+    const label = form.elements.serving.value.trim();
+    const serving = grams ? (label ? `${label} (${g1(grams)} g)` : `${g1(grams)} g`) : (label || '1 serving');
+    const food = { id: uid(), name, serving, g: grams, kcal: kcal * k, p: (fieldNum(form, 'p') || 0) * k, c: (fieldNum(form, 'c') || 0) * k, f: (fieldNum(form, 'f') || 0) * k };
     S.customFoods.unshift(food); save();
     if (form.elements.lognow.checked) logFood(food, 1); else toast(`Saved ${name}`);
     logCtx.createOpen = false; logCtx.tab = 'mine'; logCtx.q = '';
     openSheet(logHtml(), { label: 'Log food', onMount: mountLog });
   } else if (kind === 'savemeal') {
     const name = form.elements.name.value.trim() || 'My meal';
-    const items = dayEntries(form.dataset.day).filter((x) => x.slot === form.dataset.slot).map(({ name: n, serving, kcal, p, c, f, servings }) => ({ name: n, serving, kcal, p, c, f, servings }));
+    const items = dayEntries(form.dataset.day).filter((x) => x.slot === form.dataset.slot).map(({ name: n, serving, g, kcal, p, c, f, servings }) => ({ name: n, serving, g, kcal, p, c, f, servings }));
     S.savedMeals.unshift({ id: uid(), name, items, createdAt: Date.now() }); save(); closeSheet(); render();
     toast(`Saved “${name}”. Find it under Saved meals.`);
   } else if (kind === 'targets' || kind === 'manual') {

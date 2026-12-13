@@ -37,8 +37,9 @@ const type = async (sel, v) => { await page.waitForSelector(sel, { visible: true
   const g = await browser.newPage();
   await g.setViewport({ width: 390, height: 844 });
   await g.goto(BASE, { waitUntil: 'networkidle0' });
-  await g.waitForSelector('#gbtn iframe, #gbtn div[role=button]', { timeout: 10000 }).catch(() => {});
-  check('Client ID set: Google sign-in button renders', !!(await g.$('#gbtn iframe, #gbtn div[role=button]')));
+  await g.waitForSelector('#gbtn:not([disabled])', { timeout: 10000 }).catch(() => {});
+  check('Client ID set: custom Google button ready', !!(await g.$('#gbtn.flow-btn:not([disabled])')));
+  check('No Google iframe (no white box)', !(await g.$('#gbtn iframe')));
   check('Client ID set: developer preview hidden', !(await g.$('[data-act="dev-signin"]')));
   await g.close();
 }
@@ -61,6 +62,10 @@ check('Onboarding welcome after sign-in', (await text()).includes("Let's set you
 await shot('onboarding-welcome');
 await click('[data-act="ob-go"][data-to="goal"]');
 await click('[data-field="goal"][data-val="lose"]');
+check('Pace picker shown for Lose weight', !!(await page.$('[data-act="ob-pace"][data-val="1"]')));
+await click('[data-act="ob-pace"][data-val="1"]');
+check('Chosen pace shown on the goal', (await text()).includes('1 kg a week'));
+await shot('onboarding-goal-pace');
 await click('[data-act="ob-next"]');
 await click('[data-field="sex"][data-val="female"]');
 await type('[data-ob="age"]', 28);
@@ -70,9 +75,14 @@ await type('[data-ob="kg"]', 68);
 await click('[data-act="ob-next"]');
 await click('[data-field="activity"][data-val="light"]');
 await click('[data-act="ob-next"]');
-// Expected (Mifflin–St Jeor): BMR 1379, TDEE 1896, target 1396→1400 kcal, protein 109 g, fat 42 g, carbs 147 g
+const fast = await text();
+check('1 kg/week pace is held at the 1,200 kcal minimum', fast.includes('1,200') && fast.includes('minimum'));
+for (let i = 0; i < 4; i++) await click('[data-act="ob-back"]');
+await click('[data-act="ob-pace"][data-val="0.5"]');
+for (let i = 0; i < 4; i++) await click('[data-act="ob-next"]');
+// Expected (Mifflin–St Jeor): BMR 1379, TDEE 1896, 0.5 kg/wk = -550 → 1346 → 1350 kcal, protein 109 g, fat 41 g, carbs 136 g
 const res = await text();
-check('Targets computed correctly (1,400 kcal / 109 g P / 147 g C / 42 g F)', res.includes('1,400') && res.includes('109') && res.includes('147') && res.includes('42'), res.match(/\d[\d,]* kcal a day/)?.[0] || '');
+check('Targets computed correctly (1,350 kcal / 109 g P / 136 g C / 41 g F)', res.includes('1,350') && res.includes('109') && res.includes('136') && res.includes('41'), res.match(/\d[\d,]* kcal a day/)?.[0] || '');
 await shot('onboarding-result');
 await click('[data-act="ob-finish"]');
 check('Today screen after onboarding', (await text()).includes('Nothing logged today'));
@@ -209,6 +219,48 @@ await page.setOfflineMode(false);
 await page.reload({ waitUntil: 'networkidle0' });
 await click('[data-act="dev-signin"]');
 check('Sign back in restores the log', (await text()).includes('Meals') && !(await text()).includes('Nothing logged today'));
+
+// 10b. Log by weight: 50 g of white rice (205 kcal per 158 g) = 65 kcal
+const lastEntry = async () => (await page.evaluate((k) => { const s = JSON.parse(localStorage.getItem('macros:data:dev-preview')); const es = s.days[k].entries; return es[es.length - 1]; }, today));
+await click('.actions [data-act="log"]');
+await type('#log-q', 'white rice');
+await click('[data-act="food-detail"][data-id="rice"]');
+await click('[data-act="seg"][data-name="logUnit"][data-val="g"]');
+await type('#grams', 50);
+await wait(150);
+check('Grams mode recalculates (50 g rice = 65 kcal)', (await page.$eval('#detail-macros', (e) => e.innerText)).includes('65'));
+await shot('food-detail-grams');
+await click('[data-act="detail-add"]');
+let le = await lastEntry();
+check('Weighed entry stored as "50 g" with 65 kcal', le.serving === '50 g' && Math.round(le.kcal * le.servings) === 65, `${le.serving} ${le.kcal}`);
+
+// 10c. My foods: name "Rice" → fill from White rice → 50 g auto-computes the numbers
+await click('[data-act="log-clear"]');
+await click('#log-tabs [data-act="log-tab"][data-tab="mine"]');
+await click('#log-list [data-act="log-tab"][data-tab="mine"][data-create="1"]');
+await type('[data-form="newfood"] [name=name]', 'Rice');
+await page.waitForSelector('[data-act="nf-use"][data-id="rice"]');
+await click('[data-act="nf-use"][data-id="rice"]');
+await type('[data-form="newfood"] [name=grams]', 50);
+await wait(150);
+const nfVals = await page.$$eval('[data-form="newfood"] [name=kcal],[data-form="newfood"] [name=p],[data-form="newfood"] [name=c],[data-form="newfood"] [name=f]', (els) => els.map((e) => e.value));
+check('My food auto-computes from weight (65 kcal, 1.4 P, 14.1 C, 0.1 F)', nfVals.join('|') === '65|1.4|14.1|0.1', nfVals.join('|'));
+await shot('myfood-autocompute');
+await click('[data-form="newfood"] [type=submit]');
+le = await lastEntry();
+check('My food logged as "50 g"', le.name === 'Rice' && le.serving === '50 g' && Math.round(le.kcal) === 65, `${le.name} ${le.serving} ${le.kcal}`);
+
+// 10d. Label values per 100 g are scaled to the weight
+await click('#log-list [data-act="log-tab"][data-tab="mine"][data-create="1"]');
+await type('[data-form="newfood"] [name=name]', 'Granola bar');
+await type('[data-form="newfood"] [name=grams]', 40);
+await type('[data-form="newfood"] [name=kcal]', 450);
+await type('[data-form="newfood"] [name=p]', 10);
+await page.click('[data-form="newfood"] [name=per100]');
+await click('[data-form="newfood"] [type=submit]');
+le = await lastEntry();
+check('Per-100 g label scaled to 40 g (180 kcal, 4 g protein)', Math.round(le.kcal) === 180 && Math.round(le.p) === 4, `${le.kcal} ${le.p}`);
+await click('.sheet-head [data-act="close-sheet"]');
 
 // 11. Desktop layout + dark mode
 await page.setViewport({ width: 1280, height: 900, deviceScaleFactor: 1 });
