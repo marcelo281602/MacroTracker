@@ -111,6 +111,11 @@ h1{font-size:clamp(1.75rem,1.45rem + 1.2vw,2.125rem);line-height:1.08;font-weigh
 .datenav{display:flex;align-items:center;gap:var(--s1);color:var(--ink-2);font-size:.875rem;font-weight:500;min-width:0}
 .date-label{display:inline-flex;align-items:center;gap:var(--s2);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .actions{display:flex;gap:var(--s2)}
+.date-btn{display:inline-flex;align-items:center;gap:var(--s2);min-height:44px;padding:0 var(--s4);border-radius:var(--r-pill);background:var(--btn-bg);box-shadow:inset 0 0 0 1px var(--btn-border),var(--shadow-1);color:var(--ink);font-weight:550;font-size:.875rem;white-space:nowrap;transition:transform 140ms var(--ease-out)}
+.date-btn:active{transform:scale(.97)}
+.date-btn .ic:last-child{width:1rem;height:1rem;color:var(--ink-2)}
+@media (hover:hover) and (pointer:fine){.date-btn:hover{background:var(--btn-hover)}}
+.range-list{display:flex;flex-wrap:wrap;gap:var(--s2)}
 .actions .btn{flex:1}
 @media (min-width:760px){
   .toolbar{grid-template-columns:auto 1fr auto}
@@ -121,6 +126,7 @@ h1{font-size:clamp(1.75rem,1.45rem + 1.2vw,2.125rem);line-height:1.08;font-weigh
 /* ---------- Controls ---------- */
 .seg{position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));padding:4px;border-radius:var(--r-pill);background:var(--seg-track);min-width:200px;isolation:isolate}
 .seg-thumb{position:absolute;z-index:-1;top:4px;bottom:4px;left:4px;width:calc((100% - 8px) / var(--n));border-radius:var(--r-pill);background:var(--seg-on);box-shadow:0 1px 2px rgba(0,0,0,.08),0 3px 8px -3px rgba(0,0,0,.14);transform:translateX(calc(var(--i) * 100%));transition:transform 380ms cubic-bezier(.3,1.1,.4,1)}
+.seg[data-none] .seg-thumb{opacity:0}
 .seg-btn{height:40px;padding:0 var(--s4);border-radius:var(--r-pill);font-size:.875rem;font-weight:500;color:var(--ink-2);white-space:nowrap;transition:transform 120ms var(--ease-out)}
 .seg-btn[aria-selected="true"]{color:var(--ink);font-weight:600}
 .seg-btn:active{transform:scale(.96)}
@@ -386,7 +392,7 @@ table.data th{font-weight:600;color:var(--c-ink2);border-top:0}
 .field input:focus,.field select:focus{box-shadow:inset 0 0 0 1.5px var(--ink)}
 .field input[aria-invalid="true"]{box-shadow:inset 0 0 0 1.5px var(--danger)}
 .field small{font-size:.75rem;color:var(--ink-3)}
-.field .err{color:var(--danger);font-size:.75rem;font-weight:550}
+.field .err,.form>.err{color:var(--danger);font-size:.8125rem;font-weight:550}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:var(--s3)}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s3)}
 .check{display:flex;align-items:center;gap:var(--s3);min-height:44px;font-size:.9375rem}
@@ -498,6 +504,7 @@ body.sheet-open #toast.show{transform:none}
   <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6.5 3.5h11v17l-5.5-3.8-5.5 3.8z"/></symbol>
   <symbol id="i-chev-left" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></symbol>
   <symbol id="i-chev-right" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></symbol>
+  <symbol id="i-chev-down" viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></symbol>
   <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
   <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
   <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
@@ -819,8 +826,8 @@ const glyphSvg = () => `<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true
 const badge = (kind, text, arrow) => `<span class="delta delta--${kind}">${arrow ? ic('arrow-' + arrow) : ''}${text}</span>`;
 
 function segmented(name, opts, val) {
-  const i = Math.max(0, opts.findIndex((o) => String(o[0]) === String(val)));
-  return `<div class="seg" role="tablist" data-seg="${name}" style="--n:${opts.length};--i:${i}"><span class="seg-thumb" aria-hidden="true"></span>${opts.map(([v, l]) => `<button type="button" role="tab" class="seg-btn" aria-selected="${String(v) === String(val)}" data-act="seg" data-name="${name}" data-val="${v}">${esc(l)}</button>`).join('')}</div>`;
+  const found = opts.findIndex((o) => String(o[0]) === String(val)), i = Math.max(0, found);
+  return `<div class="seg" role="tablist" data-seg="${name}" ${found < 0 ? 'data-none' : ''} style="--n:${opts.length};--i:${i}"><span class="seg-thumb" aria-hidden="true"></span>${opts.map(([v, l]) => `<button type="button" role="tab" class="seg-btn" aria-selected="${String(v) === String(val)}" data-act="seg" data-name="${name}" data-val="${v}">${esc(l)}</button>`).join('')}</div>`;
 }
 const QUOTES = [
   'Progress, not perfection.',
@@ -965,7 +972,7 @@ function bigRing(f) {
 /* =========================================================
    Views
    ========================================================= */
-const ui = { todayMode: 'day', dayKey: null, trendRange: 7, showTable: false, segFrom: null, ob: { step: 'welcome', units: 'metric' } };
+const ui = { todayMode: 'day', dayKey: null, trendRange: 7, trendCustom: null, showTable: false, segFrom: null, ob: { step: 'welcome', units: 'metric' } };
 const currentTab = () => { const h = location.hash.replace('#', ''); return ['today', 'fasting', 'trends', 'settings'].includes(h) ? h : 'today'; };
 
 function todayView() {
@@ -1129,8 +1136,22 @@ function miniStat(tone, label, value, caption) {
 }
 
 /* ---------- Trends (analytics) ---------- */
+const keysBetween = (a, b) => { const out = []; for (let k = a; k <= b && out.length < 400; k = addDays(k, 1)) out.push(k); return out; };
+function trendKeys() {
+  const c = ui.trendCustom;
+  return c ? keysBetween(c.start, c.end) : lastN(todayKey(), ui.trendRange);
+}
+function firstLoggedKey() {
+  const ks = Object.keys(S.days).filter((k) => dayEntries(k).length).sort();
+  return ks[0] || todayKey();
+}
+function rangeLabel(keys) {
+  const a = keys[0], b = keys[keys.length - 1], t = todayKey();
+  if (a === b) return a === t ? `Today, ${fmtShort(a)}` : a === addDays(t, -1) ? `Yesterday, ${fmtShort(a)}` : fmtDay(a);
+  return `${fmtShort(a)} – ${fmtShort(b)}`;
+}
 function trendsView() {
-  const n = ui.trendRange, end = todayKey(), keys = lastN(end, n), g = S.targets;
+  const keys = trendKeys(), n = keys.length, end = keys[keys.length - 1], g = S.targets;
   const logged = keys.filter((k) => dayEntries(k).length);
   const { t } = avgTotals(keys);
   const onTarget = logged.filter((k) => Math.abs(totals(k).kcal - g.kcal) / g.kcal <= 0.1).length;
@@ -1139,8 +1160,9 @@ function trendsView() {
   const streak = loggingStreak(), best = bestStreak();
   return `<div class="view">
     ${header('Trends')}
-    <div class="toolbar">${segmented('trendRange', [[7, '7 days'], [30, '30 days'], [90, '90 days']], n)}
-      <div class="datenav"><span class="date-label">${ic('clock')}${esc(fmtShort(keys[0]))} – ${esc(fmtShort(end))}</span></div></div>
+    <div class="toolbar">${segmented('trendRange', [[1, 'Today'], [7, '7 days'], [30, '30 days'], [90, '90 days']], ui.trendCustom ? 'custom' : ui.trendRange)}
+      <div class="datenav"><button type="button" class="date-btn" data-act="trend-dates" aria-label="Choose dates, now ${esc(rangeLabel(keys))}">${ic('clock')}<span>${esc(rangeLabel(keys))}</span>${ic('chev-down')}</button></div></div>
+    ${end === todayKey() && n <= 7 && dayEntries(end).length ? `<p class="fine" style="margin-top:calc(var(--s2) * -1)">Today is still in progress, so its numbers will grow as you log.</p>` : ''}
     <section class="kpis" aria-label="Summary">
       ${kpiCard({ tone: 'onyx', label: 'Avg calories', info: 'calories', value: logged.length ? r0(t.kcal) : '–', unit: 'kcal', badgeHtml: logged.length ? badge(Math.abs(diffPct) <= 10 ? 'pos' : 'neg', `${g1(Math.abs(diffPct))}% ${diffPct >= 0 ? 'over' : 'under'}`, diffPct >= 0 ? 'up' : 'down') : '', caption: `per logged day, goal ${r0(g.kcal)}`, viz: seriesBars(lastN(end, 10).map((k) => totals(k).kcal)) })}
       ${kpiCard({ tone: 'paper', label: 'Days on target', value: `${onTarget}<span class="unit">/${logged.length}</span>`, badgeHtml: logged.length ? badge(onTarget / logged.length >= 0.5 ? 'pos' : 'neg', `${Math.round((onTarget / logged.length) * 100)}%`) : '', caption: 'within 10% of goal', viz: ringMini(logged.length ? onTarget / logged.length : 0) })}
@@ -1148,7 +1170,7 @@ function trendsView() {
       ${kpiCard({ tone: 'slate', label: 'Avg protein', info: 'protein', value: logged.length ? r0(t.p) : '–', unit: 'g', badgeHtml: logged.length ? badge(t.p >= g.protein * 0.9 ? 'pos' : 'neg', `${Math.round((t.p / g.protein) * 100)}%`) : '', caption: `goal ${r0(g.protein)} g a day`, viz: sparkline(lastN(end, 7).map((k) => totals(k).p)) })}
     </section>
     <section class="card card--paper" aria-labelledby="cal-h">
-      <div class="card-head"><div class="card-label" id="cal-h">Calories per ${n === 90 ? 'week (daily average)' : 'day'}</div>
+      <div class="card-head"><div class="card-label" id="cal-h">Calories per ${n > 30 ? 'week (daily average)' : 'day'}</div>
         <div class="legend"><span><i></i>Eaten</span><span><s></s>Goal</span><button type="button" class="link link--sm" data-act="toggle-table" aria-expanded="${ui.showTable}">${ui.showTable ? 'Show chart' : 'Show as table'}</button></div></div>
       ${ui.showTable ? calTable(keys) : calChart(keys)}
     </section>
@@ -1822,7 +1844,7 @@ const ACTIONS = {
     const seg = b.closest('.seg');
     ui.segFrom = { name, i: seg.style.getPropertyValue('--i') };
     if (name === 'todayMode') ui.todayMode = val;
-    else if (name === 'trendRange') ui.trendRange = Number(val);
+    else if (name === 'trendRange') { ui.trendRange = Number(val); ui.trendCustom = null; }
     else if (name === 'theme') { localStorage.setItem(THEME_KEY, val); }
     else if (name === 'obUnits') { ui.ob.units = val; }
     else if (name === 'logUnit') { ui.segFrom = null; switchUnit(seg, val); return; }
@@ -1927,6 +1949,23 @@ const ACTIONS = {
       <button type="submit" class="btn btn--primary btn--block">Save</button></form>`, { label: 'Edit start time' });
   },
   'toggle-table': () => { ui.showTable = !ui.showTable; render(); },
+  'trend-dates': () => {
+    const keys = trendKeys(), t = todayKey();
+    const first = firstLoggedKey();
+    const monthStart = `${t.slice(0, 8)}01`;
+    const presets = [['Today', t, t], ['Yesterday', addDays(t, -1), addDays(t, -1)], ['Last 7 days', addDays(t, -6), t], ['Last 30 days', addDays(t, -29), t], ['Last 90 days', addDays(t, -89), t], ['This month', monthStart, t], ['Since I started', first, t]];
+    const on = (a, b) => keys[0] === a && keys[keys.length - 1] === b;
+    openSheet(`${sheetHead('Choose dates')}
+      <div class="range-list" role="radiogroup" aria-label="Date range">${presets.map(([l, a, b]) => `<button type="button" class="chip" role="radio" aria-checked="${on(a, b)}" data-act="trend-range" data-start="${a}" data-end="${b}">${l}</button>`).join('')}</div>
+      <div class="section-title">Custom range</div>
+      <form class="form" data-form="trendrange" novalidate>
+        <div class="grid2"><label class="field"><span>From</span><input type="date" name="start" value="${keys[0]}" max="${t}" required></label>
+        <label class="field"><span>To</span><input type="date" name="end" value="${keys[keys.length - 1]}" max="${t}" required></label></div>
+        <p class="err" id="range-err" hidden></p>
+        <button type="submit" class="btn btn--primary btn--block">Show these dates</button>
+      </form>`, { label: 'Choose dates' });
+  },
+  'trend-range': (b) => setTrendRange(b.dataset.start, b.dataset.end),
   recalc: () => { ui.ob = Object.assign({ step: 'goal', units: 'metric' }, S.profile ? profileToOb(S.profile) : {}); S.onboarded = false; save(); render(); },
   export: () => {
     const blob = new Blob([JSON.stringify({ app: CFG.appName, version: 1, exportedAt: new Date().toISOString(), data: S }, null, 2)], { type: 'application/json' });
@@ -1967,6 +2006,13 @@ const ACTIONS = {
   'ob-finish': () => { const p = obProfile(); finishOnboarding(p, calcTargets(p)); },
   'ob-cancel': () => { S.onboarded = true; save(); location.hash = 'settings'; render(); },
 };
+function setTrendRange(start, end) {
+  const t = todayKey();
+  const preset = { 0: 1, 6: 7, 29: 30, 89: 90 }[Math.round((fromKey(end) - fromKey(start)) / 864e5)];
+  if (end === t && preset) { ui.trendRange = preset; ui.trendCustom = null; }
+  else ui.trendCustom = { start, end };
+  closeSheet(); render();
+}
 function profileToOb(p) {
   const o = { goal: p.goal, pace: p.pace, paceCustom: p.pace && !(PACES[p.goal] || []).some(([kg]) => kg === p.pace), sex: p.sex, age: p.age, activity: p.activity, units: p.units || 'metric' };
   if (o.units === 'imperial') { const inches = p.heightCm / 2.54; o.ft = Math.floor(inches / 12); o.inch = Math.round(inches % 12); o.lb = Math.round(p.weightKg / 0.4536); }
@@ -2048,6 +2094,12 @@ document.addEventListener('submit', (e) => {
     if (bad) { toast('Check the highlighted numbers'); return; }
     if (kind === 'manual') { finishOnboarding(S.profile, vals); }
     else { S.targets = vals; save(); render(); toast('Targets saved'); }
+  } else if (kind === 'trendrange') {
+    const a = form.elements.start.value, b = form.elements.end.value, t = todayKey(), err = $('#range-err', form);
+    const days = a && b ? Math.round((fromKey(b) - fromKey(a)) / 864e5) + 1 : 0;
+    const msg = !a || !b ? 'Pick both dates.' : a > b ? 'The start date must be before the end date.' : b > t ? "The end date can't be in the future." : days > 366 ? 'Pick a range of one year or less.' : '';
+    err.hidden = !msg; err.textContent = msg;
+    if (!msg) setTrendRange(a, b);
   } else if (kind === 'faststart') {
     const t = new Date(form.elements.start.value).getTime();
     if (showErr(form.elements.start, !(t <= Date.now() && t >= Date.now() - 48 * 3600e3))) return;

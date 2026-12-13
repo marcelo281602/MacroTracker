@@ -183,6 +183,19 @@ await shot('trends-mobile', { fullPage: true });
 await click('[data-act="toggle-table"]');
 check('Chart has a table view', !!(await page.$('table.data')));
 await click('[data-act="toggle-table"]');
+await click('[data-act="seg"][data-name="trendRange"][data-val="1"]');
+check('Trends: Today preset shows one day', (await page.$eval('.date-btn', (el) => el.textContent)).includes('Today') && (await page.$$('#cal-chart .bar')).length === 1);
+await click('[data-act="trend-dates"]');
+const twoAgo = await page.evaluate(() => { const d = new Date(); d.setDate(d.getDate() - 2); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });
+await page.$eval('[data-form="trendrange"] [name=start]', (el, v) => { el.value = v; }, twoAgo);
+await click('[data-form="trendrange"] [type=submit]');
+await wait(400);
+check('Trends: custom range (3 days) applied, presets deselected', (await page.$$('#cal-chart .bar')).length === 3 && !!(await page.$('.seg[data-none]')));
+await click('[data-act="trend-dates"]');
+await click('[data-act="trend-range"][data-start]:last-of-type');
+await wait(400);
+check('Trends: "Since I started" preset works', !!(await page.$('#cal-chart')));
+await click('[data-act="seg"][data-name="trendRange"][data-val="7"]');
 
 // 7. Fasting
 await page.goto(BASE + '#fasting', { waitUntil: 'networkidle0' });
