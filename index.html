@@ -401,7 +401,8 @@ table.data th{font-weight:600;color:var(--c-ink2);border-top:0}
 
 /* ---------- Toast ---------- */
 #toast{position:fixed;left:16px;right:16px;margin:0 auto;width:fit-content;bottom:calc(env(safe-area-inset-bottom,0px) + 86px);z-index:60;display:flex;align-items:center;gap:var(--s3);padding:10px 10px 10px 18px;border-radius:var(--r-pill);background:var(--primary-bg);color:var(--primary-ink);font-size:.875rem;font-weight:550;box-shadow:var(--shadow-float);opacity:0;transform:translateY(12px) scale(.98);pointer-events:none;transition:opacity 220ms var(--ease-out),transform 320ms var(--ease-out)}
-#toast.show{opacity:1;transform:none;pointer-events:auto}
+#toast.show{opacity:1;transform:none}
+#toast.show .toast-btn{pointer-events:auto}
 #toast span{padding:6px 0}
 .toast-btn{height:34px;padding:0 14px;border-radius:var(--r-pill);background:rgba(255,255,255,.16);font-weight:650;color:inherit}
 [data-theme="dark"] .toast-btn{background:rgba(0,0,0,.1)}
@@ -419,6 +420,9 @@ body.sheet-open #toast.show{transform:none}
 .points li{display:flex;align-items:center;gap:var(--s3);font-weight:550}
 .points li .ic{width:22px;height:22px;padding:3px;border-radius:50%;background:var(--primary-bg);color:var(--primary-ink);stroke-width:3}
 .signin-box{display:flex;flex-direction:column;gap:var(--s3)}
+.or{display:flex;align-items:center;gap:var(--s3);color:var(--ink-3);font-size:.8125rem;font-weight:550}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--btn-border)}
+.btn--tall{height:52px}
 /* FlowButton: pill outline; on hover/focus a circle fills from the centre, the text slides and an arrow swaps sides.
    Only transform and opacity animate. */
 .flow-btn{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;width:100%;height:56px;padding:0 var(--s6) 0 64px;border-radius:var(--r-pill);background:transparent;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ink) 40%,transparent);color:var(--ink);font-weight:600;font-size:1rem;cursor:pointer;transition:transform 200ms var(--ease-out)}
@@ -478,6 +482,37 @@ body.sheet-open #toast.show{transform:none}
 .nf-suggest .chip{height:auto;min-height:40px;padding:6px var(--s3);text-align:left;white-space:normal}
 .nf-suggest .chip.on{background:var(--primary-bg);color:var(--primary-ink);box-shadow:none}
 .off-chips{display:contents}
+.banner{padding:var(--s4) var(--s5)}
+.banner .card-label .ic{width:1rem;height:1rem}
+.banner-actions{display:flex;flex-wrap:wrap;gap:var(--s2);align-items:center;margin-top:var(--s3)}
+.btn--primary-sm{background:var(--primary-bg);color:var(--primary-ink);box-shadow:none}
+.banner-row{display:grid;grid-template-columns:auto 1fr auto;gap:var(--s3);align-items:start}
+.banner-row>span{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--c-track)}
+.banner-row .icon-btn{margin:-8px -10px 0 0}
+.water-row{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);flex-wrap:wrap}
+.water-btns{display:flex;gap:var(--s2);flex-wrap:wrap;margin-top:var(--s4)}
+.wplot{position:relative;height:190px;margin:0 8px 0 42px}
+.wsvg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.wline{fill:none;stroke:var(--c-hi);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.wgrid{stroke:var(--c-dash);stroke-dasharray:4 4;vector-effect:non-scaling-stroke}
+.wdot{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--paper-bg);box-shadow:0 0 0 2.5px var(--c-hi);pointer-events:none}
+.wdot.on{transform:scale(1.35)}
+.wlab{position:absolute;left:-42px;font-size:.6875rem;font-weight:600;color:var(--c-ink2)}
+.wlab--hi{top:8px}.wlab--lo{bottom:8px}
+.wchart .axis{margin:0 8px 0 42px}
+.rem-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;column-gap:var(--s3);row-gap:var(--s1);min-height:52px;padding:var(--s1) 0;border-top:1px dashed var(--c-dash)}
+.rem-row .switch{flex:1 1 210px}
+.rem-row .rem-time{margin-left:auto}
+.rem-row:first-of-type{border-top:0}
+.rem-time{height:40px;padding:0 var(--s3);border-radius:12px;border:0;background:var(--field-bg);box-shadow:inset 0 0 0 1px var(--field-border);color:var(--ink);font-size:16px}
+.rem-time:disabled{opacity:.45}
+.switch{display:flex;align-items:center;gap:var(--s3);cursor:pointer;font-size:.9375rem;min-height:44px}
+.switch input{position:absolute;opacity:0;width:1px;height:1px}
+.switch-ui{position:relative;flex:none;width:46px;height:28px;border-radius:14px;background:var(--seg-track);box-shadow:inset 0 0 0 1px var(--btn-border)}
+.switch-ui::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform 220ms var(--ease-out)}
+.switch input:checked+.switch-ui{background:var(--primary-bg)}
+.switch input:checked+.switch-ui::after{transform:translateX(18px)}
+.switch input:focus-visible+.switch-ui{outline:2px solid var(--ink);outline-offset:2px}
 .fav-chip{align-self:flex-start;height:36px}
 .fav-chip[aria-pressed="true"]{background:var(--primary-bg);color:var(--primary-ink);box-shadow:none}
 .off-status{width:100%;font-size:.8125rem;color:var(--ink-3)}
@@ -527,6 +562,7 @@ body.sheet-open #toast.show{transform:none}
   <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 21c-3.9 0-6.5-2.7-6.5-6.2 0-3.6 2.6-5.6 3.9-9.3 2 1.2 3 3 3.1 5 1-.6 1.7-1.7 1.9-3 1.6 1.6 4.1 4 4.1 7.3 0 3.5-2.6 6.2-6.5 6.2z"/></symbol>
   <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/></symbol>
   <symbol id="i-star-fill" viewBox="0 0 24 24"><path fill="currentColor" d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/></symbol>
+  <symbol id="i-bowl" viewBox="0 0 24 24"><path d="M3.5 11.5h17a8.5 8.5 0 0 1-17 0z"/><path d="M8.5 8c0-1.4 1-1.9 1-3.3M12.5 8c0-1.4 1-1.9 1-3.3M16.5 8c0-1.4 1-1.9 1-3.3"/></symbol>
   <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4.5 19.5h4l10.3-10.3-4-4L4.5 15.5z"/></symbol>
 </svg>
 
@@ -542,7 +578,7 @@ body.sheet-open #toast.show{transform:none}
 /* =========================================================
    Config & tiny helpers
    ========================================================= */
-const APP_VERSION = 'v10';
+const APP_VERSION = 'v11';
 const CFG = Object.assign({ appName: 'Macros', googleClientId: '' }, window.APP_CONFIG || {});
 const IS_LOCAL = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
 const $ = (s, r = document) => r.querySelector(s);
@@ -568,7 +604,7 @@ const fmtClock = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return 
 const fmtDur = (ms) => { const m = Math.max(0, Math.round(ms / 60000)); const h = Math.floor(m / 60); return h ? `${h}h ${pad(m % 60)}m` : `${m}m`; };
 const ic = (name, cls = 'ic') => `<svg class="${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const haptic = (ms = 8) => { try { navigator.vibrate && navigator.vibrate(ms); } catch {} };
+const haptic = (ms = 8) => { try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(ms); } catch {} };
 
 const SLOTS = [
   { id: 'breakfast', label: 'Breakfast' },
@@ -690,19 +726,44 @@ try { account = JSON.parse(localStorage.getItem(ACCOUNT_KEY) || 'null'); } catch
 let S = null;
 const dataKey = () => `macros:data:${account.sub}`;
 const blankState = () => ({ v: 1, onboarded: false, profile: null, targets: null, days: {}, customFoods: [], foodCache: [], favorites: [], savedMeals: [], fasting: { active: null, history: [], plan: 16, notified: false } });
+const REMINDER_DEFAULTS = () => ({
+  breakfast: { on: false, time: '08:00' }, lunch: { on: false, time: '12:30' }, dinner: { on: false, time: '19:00' },
+  fastGoal: { on: false }, fastWindow: { on: false, minutes: 30 }, fastStart: { on: false, time: '20:00' },
+});
+// Older logs get the newer keys with safe defaults. Nothing existing is renamed or removed.
+function migrate(st) {
+  st.fasting = Object.assign(blankState().fasting, st.fasting || {});
+  if (!Array.isArray(st.foodCache)) st.foodCache = [];
+  if (!Array.isArray(st.favorites)) st.favorites = [];
+  if (!Array.isArray(st.weights)) st.weights = [];
+  if (!st.water || typeof st.water !== 'object') st.water = {};
+  if (!(st.waterGoal > 0)) st.waterGoal = 2000;
+  if (!st.weightUnit) st.weightUnit = st.profile && st.profile.units === 'imperial' ? 'lb' : 'kg';
+  const rem = REMINDER_DEFAULTS();
+  st.reminders = Object.fromEntries(Object.entries(rem).map(([k, v]) => [k, Object.assign(v, (st.reminders || {})[k] || {})]));
+  if (!st.reminderLog || typeof st.reminderLog !== 'object') st.reminderLog = {};
+  if (!Array.isArray(st.banners)) st.banners = [];
+  if (!st.createdAt) {
+    const first = Object.keys(st.days || {}).sort()[0];
+    st.createdAt = first ? fromKey(first).getTime() : Date.now();
+  }
+  if (st.lastBackupAt === undefined) st.lastBackupAt = null;
+  if (!st.backupSnoozeUntil) st.backupSnoozeUntil = 0;
+  return st;
+}
 function load() {
   let raw = null;
   try { raw = JSON.parse(localStorage.getItem(dataKey()) || 'null'); } catch { raw = null; }
-  S = Object.assign(blankState(), raw || {});
-  S.fasting = Object.assign(blankState().fasting, S.fasting || {});
-  if (!Array.isArray(S.foodCache)) S.foodCache = [];
-  if (!Array.isArray(S.favorites)) S.favorites = [];
+  S = migrate(Object.assign(blankState(), raw || {}));
 }
 function save() {
   try { localStorage.setItem(dataKey(), JSON.stringify(S)); }
   catch { toast('Storage is full. Export a backup in Settings.'); }
 }
+const isGuest = () => !!account && account.provider === 'guest';
+const GUEST_KEY = 'macros:guestId', LINK_KEY = 'macros:linkFrom';
 const initials = () => {
+  if (isGuest()) return 'ME';
   const n = (account && (account.name || account.email)) || '?';
   const parts = n.replace(/@.*/, '').split(/[\s._-]+/).filter(Boolean);
   return ((parts[0] || '?')[0] + (parts[1] ? parts[1][0] : '')).toUpperCase();
@@ -1001,9 +1062,125 @@ function bigRing(f) {
 /* =========================================================
    Views
    ========================================================= */
-const ui = { todayMode: 'day', dayKey: null, trendRange: 7, trendCustom: null, showTable: false, segFrom: null, ob: { step: 'welcome', units: 'metric' } };
+const ui = { todayMode: 'day', dayKey: null, trendRange: 7, trendCustom: null, showTable: false, showWeightTable: false, segFrom: null, ob: { step: 'welcome', units: 'metric' } };
 const currentTab = () => { const h = location.hash.replace('#', ''); return ['today', 'fasting', 'trends', 'settings'].includes(h) ? h : 'today'; };
 
+function waterCard(k) {
+  const ml = S.water[k] || 0, goal = S.waterGoal, pct = Math.min(1, ml / goal);
+  return `<section class="card card--paper water" aria-labelledby="wt-h">
+    <div class="card-head"><div class="card-label" id="wt-h">Water</div><button type="button" class="link link--sm" data-act="water-goal">Goal ${r0(goal)} ml</button></div>
+    <div class="water-row"><div class="kpi-value" style="margin-top:var(--s3)"><span class="num" data-water-val>${r0(ml)}</span><span class="unit">of ${r0(goal)} ml</span></div>
+      ${ml >= goal ? badge('pos', 'Goal reached', '') : badge('flat', `${r0(Math.max(0, goal - ml))} ml to go`)}</div>
+    <div class="hbar" role="progressbar" aria-label="Water today" aria-valuemin="0" aria-valuemax="${goal}" aria-valuenow="${ml}" style="margin-top:var(--s3)"><i style="width:${pct * 100}%"></i></div>
+    <div class="water-btns">
+      <button type="button" class="btn btn--sm" data-act="water-add" data-ml="250" data-day="${k}">${ic('plus')}250 ml</button>
+      <button type="button" class="btn btn--sm" data-act="water-add" data-ml="500" data-day="${k}">${ic('plus')}500 ml</button>
+      <button type="button" class="btn btn--sm" data-act="water-add" data-ml="-250" data-day="${k}" ${ml ? '' : 'disabled'} aria-label="Remove 250 ml">−250</button>
+    </div>
+  </section>`;
+}
+const csvCell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+function downloadCsv(start, end) {
+  const order = Object.fromEntries(SLOTS.map((x, i) => [x.id, i]));
+  const rows = [['Date', 'Meal', 'Food', 'Serving', 'Quantity', 'kcal', 'Protein (g)', 'Carbs (g)', 'Fat (g)']];
+  for (const k of keysBetween(start, end)) {
+    [...dayEntries(k)].sort((a, b) => (order[a.slot] ?? 9) - (order[b.slot] ?? 9) || (a.at || 0) - (b.at || 0)).forEach((e) => {
+      const q = e.servings || 1;
+      rows.push([k, slotLabel(e.slot), e.name, e.serving || '1 serving', Math.round(q * 100) / 100, Math.round(e.kcal * q), (Math.round(e.p * q * 10) / 10).toFixed(1), (Math.round(e.c * q * 10) / 10).toFixed(1), (Math.round(e.f * q * 10) / 10).toFixed(1)]);
+    });
+  }
+  if (rows.length === 1) return 0;
+  // UTF-8 with BOM + CRLF + every field quoted: opens cleanly in Excel and Google Sheets.
+  const csv = '\uFEFF' + rows.map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = `${CFG.appName.toLowerCase()}-meals-${start}-to-${end}.csv`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  return rows.length - 1;
+}
+const notifySupported = () => 'Notification' in window;
+const notifyState = () => !notifySupported() ? 'unsupported' : Notification.permission;
+const hhmmToMin = (t) => { const [h, m] = String(t || '0:0').split(':').map(Number); return h * 60 + m; };
+const fmtHM = (t) => { const [h, m] = t.split(':').map(Number); const d = new Date(); d.setHours(h, m, 0, 0); return fmtTime(d.getTime()); };
+// System notification when allowed; otherwise an in-app banner that waits on the Today screen.
+async function notify({ id, title, body, slot }) {
+  if (notifyState() === 'granted') {
+    try {
+      const reg = 'serviceWorker' in navigator && await navigator.serviceWorker.getRegistration();
+      const opts = { body, tag: `macros-${id}`, icon: 'icons/icon-192.png', badge: 'icons/favicon-32.png', data: { url: './#today' } };
+      if (reg) await reg.showNotification(title, opts); else new Notification(title, opts);
+      return;
+    } catch { /* fall through to the banner */ }
+  }
+  S.banners = [{ id: `${id}-${Date.now()}`, title, body, slot, icon: slot ? 'bowl' : 'timer' }, ...S.banners.filter((b) => !b.id.startsWith(id + '-'))].slice(0, 4);
+  save();
+  if (!sheet && currentTab() === 'today') render(); else toast(title);
+}
+function checkReminders() {
+  if (!account || !S || !S.reminders) return;
+  const now = new Date(), t = todayKey(), nowMin = now.getHours() * 60 + now.getMinutes(), R = S.reminders, L = S.reminderLog;
+  for (const slot of ['breakfast', 'lunch', 'dinner']) {
+    const r = R[slot];
+    if (!r.on || L[slot] === t || nowMin < hhmmToMin(r.time)) continue;
+    L[slot] = t; save();
+    if (dayEntries(t).some((e) => e.slot === slot)) continue; // already logged: skip
+    const label = slotLabel(slot);
+    notify({ id: slot, slot, title: `Time to log ${label.toLowerCase()}`, body: `Your ${fmtHM(r.time)} reminder. Tap to add what you ate.` });
+  }
+  const F = S.fasting;
+  if (R.fastStart.on && L.fastStart !== t && nowMin >= hhmmToMin(R.fastStart.time)) {
+    L.fastStart = t; save();
+    if (!F.active) notify({ id: 'fastStart', title: 'Time to start your fast', body: `Your ${F.plan}:${24 - F.plan} fast. Open Macros and tap Start.` });
+  }
+  if (R.fastWindow.on && !F.active && F.history.length) {
+    const lastEnd = Math.max(...F.history.map((h) => h.end));
+    const windowEnd = lastEnd + (24 - F.plan) * 3600e3, warnAt = windowEnd - R.fastWindow.minutes * 60e3;
+    if (Date.now() >= warnAt && Date.now() < windowEnd && L.fastWindow !== String(lastEnd)) {
+      L.fastWindow = String(lastEnd); save();
+      notify({ id: 'fastWindow', title: `Eating window closes at ${fmtTime(windowEnd)}`, body: `About ${R.fastWindow.minutes} minutes left before your next ${F.plan}-hour fast.` });
+    }
+  }
+}
+function remindersCard() {
+  const R = S.reminders, st = notifyState();
+  const status = st === 'granted' ? 'Notifications are allowed.' : st === 'denied' ? 'Notifications are blocked in your browser settings, so reminders will show as a banner in the app instead.' : st === 'unsupported' ? "This browser can't show notifications, so reminders will show as a banner in the app." : "When you turn one on, we'll ask to show notifications.";
+  const row = (key, label, extra) => `<div class="rem-row"><label class="switch"><input type="checkbox" data-rem="${key}" ${R[key].on ? 'checked' : ''}><span class="switch-ui" aria-hidden="true"></span><span>${label}</span></label>${extra || ''}</div>`;
+  const timeIn = (key) => `<input type="time" class="rem-time" data-rem-time="${key}" value="${R[key].time}" aria-label="${key} reminder time" ${R[key].on ? '' : 'disabled'}>`;
+  return `<section class="card card--paper" aria-labelledby="rm-h"><div class="card-label" id="rm-h">Reminders</div>
+    <p class="hint">${status} Web reminders are most reliable while the app is open or installed on your home screen; they may not arrive if the browser is fully closed.</p>
+    <div class="section-title">Meals</div>
+    ${row('breakfast', 'Breakfast', timeIn('breakfast'))}${row('lunch', 'Lunch', timeIn('lunch'))}${row('dinner', 'Dinner', timeIn('dinner'))}
+    <p class="fine" style="padding:0">Skipped automatically if you already logged that meal.</p>
+    <div class="section-title">Fasting</div>
+    ${row('fastGoal', 'When my fasting goal is reached')}
+    ${row('fastWindow', 'Before my eating window ends', `<select class="rem-time" data-rem-min="fastWindow" aria-label="Minutes before" ${R.fastWindow.on ? '' : 'disabled'}>${[15, 30, 60].map((m) => `<option value="${m}" ${R.fastWindow.minutes === m ? 'selected' : ''}>${m} min before</option>`).join('')}</select>`)}
+    ${row('fastStart', 'Remind me to start my fast', timeIn('fastStart'))}
+  </section>`;
+}
+function backupDue() {
+  const hasData = Object.keys(S.days).some((k) => dayEntries(k).length) || S.weights.length > 0;
+  const since = S.lastBackupAt || S.createdAt;
+  return hasData && Date.now() - since > 7 * 864e5 && Date.now() > (S.backupSnoozeUntil || 0);
+}
+function backupBanner() {
+  if (!backupDue()) return '';
+  const days = Math.floor((Date.now() - (S.lastBackupAt || S.createdAt)) / 864e5);
+  return `<section class="card card--stone banner" role="region" aria-labelledby="bk-h">
+    <div class="card-label" id="bk-h">${ic('download')}${S.lastBackupAt ? `Last backup was ${days} days ago` : "You haven't made a backup yet"}</div>
+    <p class="hint">Your log lives in this browser. A backup file lets you restore it on a new phone or after clearing the browser.</p>
+    <div class="banner-actions"><button type="button" class="btn btn--sm btn--primary-sm" data-act="export">${ic('download')}Download backup</button>
+      <label class="btn btn--sm" role="button" tabindex="0">${ic('upload')}Restore from file<input type="file" accept="application/json,.json" data-act-change="import" class="sr-only"></label>
+      <button type="button" class="link link--sm" data-act="backup-later">Later</button></div>
+  </section>`;
+}
+function reminderBanners() {
+  if (!S.banners.length) return '';
+  return S.banners.map((b) => `<section class="card card--paper banner banner--note" role="status">
+    <div class="banner-row"><span>${ic(b.icon || 'clock')}</span><div><b>${esc(b.title)}</b><p class="hint" style="margin-top:2px">${esc(b.body)}</p>
+      ${b.slot ? `<button type="button" class="link link--sm" data-act="log" data-slot="${b.slot}">Log ${esc(slotLabel(b.slot).toLowerCase())}</button>` : ''}</div>
+      <button type="button" class="icon-btn" data-act="banner-dismiss" data-id="${esc(b.id)}" aria-label="Dismiss">${ic('x')}</button></div>
+  </section>`).join('');
+}
 function todayView() {
   const k = ui.dayKey || todayKey();
   const isToday = k === todayKey();
@@ -1023,8 +1200,11 @@ function todayView() {
         <button type="button" class="btn btn--primary" data-act="log">${ic('plus')}Log food</button>
       </div>
     </div>
+    ${reminderBanners()}
+    ${backupBanner()}
     <section class="kpis" aria-label="${week ? 'Daily averages, last 7 days' : 'Totals for the day'}">${kpiCards(k, week)}</section>
     ${scoreCard(k, week)}
+    ${week ? '' : waterCard(k)}
     ${week ? weekSummary(k) : mealsCard(k)}
   </div>`;
 }
@@ -1210,7 +1390,79 @@ function trendsView() {
       <section class="card card--stone" aria-labelledby="ins-h"><div class="card-label" id="ins-h">What stands out</div>
         <ul class="insights">${insights(keys, logged, t, proteinDays).map((s) => `<li>${s}</li>`).join('')}</ul></section>
     </div>
+    ${weightCard(keys)}
   </div>`;
+}
+const fmtWeight = (kg, unit = S.weightUnit) => unit === 'lb' ? `${g1(kg / 0.45359237)} lb` : `${g1(kg)} kg`;
+const toUnit = (kg, unit = S.weightUnit) => unit === 'lb' ? kg / 0.45359237 : kg;
+function weightCard(keys) {
+  const a = keys[0], b = keys[keys.length - 1];
+  let pts = S.weights.filter((w) => w.date >= a && w.date <= b);
+  const all = pts.length < 2 && S.weights.length >= 2;
+  if (all) pts = S.weights.slice(-30);
+  const last = S.weights[S.weights.length - 1];
+  const change = pts.length >= 2 ? pts[pts.length - 1].kg - pts[0].kg : null;
+  return `<section class="card card--paper" aria-labelledby="wg-h">
+    <div class="card-head"><div class="card-label" id="wg-h">Weight</div>
+      <div class="legend">${S.weights.length ? `<button type="button" class="link link--sm" data-act="toggle-wtable" aria-expanded="${ui.showWeightTable}">${ui.showWeightTable ? 'Show chart' : 'Show as table'}</button>` : ''}<button type="button" class="btn btn--sm" data-act="weight-add">${ic('plus')}Log weight</button></div></div>
+    ${!S.weights.length ? `<p class="empty">Log your weight once or twice a week, same time of day, to see your trend here.</p>` : `
+      <div class="water-row" style="margin-top:var(--s3)"><div class="kpi-value" style="margin-top:0"><span class="num">${g1(toUnit(last.kg))}</span><span class="unit">${S.weightUnit}, ${esc(fmtShort(last.date))}</span></div>
+        ${change != null ? badge('flat', `${change > 0 ? '+' : change < 0 ? '−' : ''}${fmtWeight(Math.abs(change))} ${all ? 'overall' : 'in this range'}`) : ''}</div>
+      ${ui.showWeightTable ? weightTable() : weightChart(pts, all)}`}
+  </section>`;
+}
+function weightChart(pts, all) {
+  if (pts.length < 2) return `<p class="empty">Add one more entry to draw your trend line.</p>`;
+  const W = 600, H = 190, PX = 14, PY = 16;
+  const vals = pts.map((p) => toUnit(p.kg));
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  if (hi - lo < 2) { const mid = (hi + lo) / 2; lo = mid - 1; hi = mid + 1; }
+  const t0 = fromKey(pts[0].date).getTime(), t1 = fromKey(pts[pts.length - 1].date).getTime(), span = Math.max(1, t1 - t0);
+  const xy = pts.map((p, i) => [PX + ((fromKey(p.date).getTime() - t0) / span) * (W - 2 * PX), PY + (1 - (vals[i] - lo) / (hi - lo)) * (H - 2 * PY)]);
+  const path = xy.map((q, i) => `${i ? 'L' : 'M'}${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join(' ');
+  return `<div class="chart wchart" id="w-chart" role="img" aria-label="Weight trend line from ${esc(fmtShort(pts[0].date))} to ${esc(fmtShort(pts[pts.length - 1].date))}, ${fmtWeight(pts[0].kg)} to ${fmtWeight(pts[pts.length - 1].kg)}. Use Show as table for every entry.">
+    <div class="chart-tip" hidden></div>
+    <div class="wplot"><span class="wlab wlab--hi">${g1(hi)}</span><span class="wlab wlab--lo">${g1(lo)}</span>
+      <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="wsvg" aria-hidden="true">
+        <line x1="0" x2="${W}" y1="${PY}" y2="${PY}" class="wgrid"/><line x1="0" x2="${W}" y1="${H - PY}" y2="${H - PY}" class="wgrid"/>
+        <path d="${path}" class="wline" vector-effect="non-scaling-stroke"/>
+      </svg>
+      ${xy.map((q, i) => `<span class="wdot" data-i="${i}" data-tip="${esc(`<b>${fmtShort(pts[i].date)}</b><br>${fmtWeight(pts[i].kg)}`)}" style="left:${(q[0] / W) * 100}%;top:${(q[1] / H) * 100}%"></span>`).join('')}
+    </div>
+    <div class="axis"><span>${esc(fmtShort(pts[0].date))}</span>${all ? '<span>All entries</span>' : ''}<span>${esc(fmtShort(pts[pts.length - 1].date))}</span></div>
+  </div>`;
+}
+function weightTable() {
+  const rows = [...S.weights].reverse();
+  return `<div class="table-wrap"><table class="data"><thead><tr><th scope="col">Date</th><th scope="col">Weight</th><th scope="col">Change</th><th scope="col"><span class="sr-only">Edit</span></th></tr></thead><tbody>
+    ${rows.map((w, i) => { const prev = rows[i + 1]; const ch = prev ? w.kg - prev.kg : null; return `<tr><td>${esc(fmtShort(w.date))}</td><td class="num">${fmtWeight(w.kg)}</td><td class="num">${ch == null ? '–' : `${ch > 0 ? '+' : ch < 0 ? '−' : ''}${fmtWeight(Math.abs(ch))}`}</td><td><button type="button" class="link link--sm" data-act="weight-edit" data-id="${w.id}">Edit</button></td></tr>`; }).join('')}
+  </tbody></table></div>`;
+}
+function weightSheet(w) {
+  const unit = S.weightUnit;
+  return `${sheetHead(w ? 'Edit weight' : 'Log weight')}
+    ${segmented('weightUnit', [['kg', 'kg'], ['lb', 'lb']], unit)}
+    <form class="form" data-form="weight" data-unit="${unit}" ${w ? `data-id="${w.id}"` : ''} novalidate>
+      <div class="grid2"><label class="field"><span>Date</span><input type="date" name="date" value="${w ? w.date : todayKey()}" max="${todayKey()}" required><span class="err" hidden>Pick today or an earlier date.</span></label>
+      <label class="field"><span>Weight (${unit})</span><input name="weight" inputmode="decimal" value="${w ? g1(toUnit(w.kg, unit)) : ''}" placeholder="${unit === 'lb' ? 'e.g. 150' : 'e.g. 68.5'}" required><span class="err" hidden>Enter a weight between ${unit === 'lb' ? '45 and 770 lb' : '20 and 350 kg'}.</span></label></div>
+      <p class="fine" style="padding:0">One entry per day; logging the same date again updates it.</p>
+      <button type="submit" class="btn btn--primary btn--block">Save</button>
+      ${w ? `<button type="button" class="btn btn--block btn--danger" data-act="weight-delete" data-id="${w.id}">${ic('trash')}Delete entry</button>` : ''}
+    </form>`;
+}
+function mountWeightChart() {
+  const ch = $('#w-chart'); if (!ch) return;
+  const tip = $('.chart-tip', ch), dots = $$('.wdot', ch), plot = $('.wplot', ch);
+  const show = (e) => {
+    const r = plot.getBoundingClientRect(), x = e.clientX - r.left;
+    let best = 0, bd = 1e9;
+    dots.forEach((d, i) => { const dx = Math.abs(d.offsetLeft - x); if (dx < bd) { bd = dx; best = i; } });
+    dots.forEach((d, i) => d.classList.toggle('on', i === best));
+    tip.innerHTML = dots[best].dataset.tip; tip.hidden = false;
+    tip.style.transform = `translate(${clamp(dots[best].offsetLeft - tip.offsetWidth / 2, 0, r.width - tip.offsetWidth)}px, -100%)`;
+  };
+  ch.addEventListener('pointermove', show); ch.addEventListener('pointerdown', show);
+  ch.addEventListener('pointerleave', () => { tip.hidden = true; dots.forEach((d) => d.classList.remove('on')); });
 }
 function calSeries(keys) {
   if (keys.length <= 30) return keys.map((k) => ({ label: fmtShort(k), key: k, kcal: totals(k).kcal, logged: dayEntries(k).length > 0, p: totals(k).p, c: totals(k).c, f: totals(k).f }));
@@ -1271,9 +1523,10 @@ function settingsView() {
     ${header('Settings', { pills: false, back: true })}
     <section class="card card--paper" aria-label="Account">
       <div style="display:flex;align-items:center;gap:var(--s4)"><span class="avatar" aria-hidden="true">${esc(initials())}</span>
-        <div style="min-width:0"><b style="font-size:1.0625rem">${esc(account.name || 'Your account')}</b><div class="muted" style="font-size:.875rem;overflow:hidden;text-overflow:ellipsis">${esc(account.email || '')}</div>
-          <div class="kpi-caption">${account.provider === 'google' ? 'Signed in with Google' : 'Developer preview, local only'}</div></div></div>
+        <div style="min-width:0"><b style="font-size:1.0625rem">${esc(isGuest() ? 'Guest' : account.name || 'Your account')}</b><div class="muted" style="font-size:.875rem;overflow:hidden;text-overflow:ellipsis">${esc(account.email || '')}</div>
+          <div class="kpi-caption">${account.provider === 'google' ? 'Signed in with Google' : isGuest() ? 'Guest, this device only' : 'Developer preview, local only'}</div></div></div>
       <p class="hint">${navigator.onLine ? 'Online.' : 'Offline.'} Your log is saved on this device, so the app works without internet.</p>
+      ${isGuest() && CFG.googleClientId ? `<button type="button" class="btn btn--block" data-act="link-google" style="margin-top:var(--s3)">Connect Google account</button><p class="fine" style="margin-top:var(--s2)">Moves this guest log into your Google account on this device. Needs internet once.</p>` : ''}
     </section>
     <section class="card card--paper" aria-labelledby="tg-h"><div class="card-label" id="tg-h">Daily targets</div>
       <form class="form" data-form="targets" style="margin-top:var(--s3)" novalidate>
@@ -1281,13 +1534,15 @@ function settingsView() {
         <div style="display:flex;gap:var(--s3);flex-wrap:wrap;align-items:center"><button class="btn btn--primary" type="submit">Save targets</button><button type="button" class="link" data-act="recalc">Recalculate from my details</button></div>
       </form>
     </section>
+    ${remindersCard()}
     <section class="card card--paper" aria-labelledby="ap-h"><div class="card-label" id="ap-h">Appearance</div><div style="margin-top:var(--s3)">${segmented('theme', [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']], themePref())}</div></section>
     <section class="card card--paper" aria-labelledby="ver-h"><div class="card-head"><div class="card-label" id="ver-h">App version</div><span class="kpi-caption">${APP_VERSION}</span></div>
       <p class="hint">Updates install automatically. If something looks out of date, check now.</p>
       <button type="button" class="btn btn--block" data-act="check-update" style="margin-top:var(--s3)">Check for updates</button></section>
-    <section class="card card--paper" aria-labelledby="dt-h"><div class="card-label" id="dt-h">Your data</div>
+    <section class="card card--paper" aria-labelledby="dt-h"><div class="card-head"><div class="card-label" id="dt-h">Your data</div><span class="kpi-caption">Last backup: ${S.lastBackupAt ? esc(fmtShort(dkey(new Date(S.lastBackupAt)))) : 'never'}</span></div>
       <div style="display:flex;flex-direction:column;gap:var(--s3);margin-top:var(--s3)">
         <button type="button" class="btn btn--block" data-act="export">${ic('download')}Export backup</button>
+        <button type="button" class="btn btn--block" data-act="csv-export">${ic('download')}Export meals as CSV</button>
         <label class="btn btn--block" role="button" tabindex="0">${ic('upload')}Import backup<input type="file" accept="application/json,.json" data-act-change="import" class="sr-only"></label>
         <button type="button" class="btn btn--block btn--danger" data-act="erase">${ic('trash')}Erase all data on this device</button>
       </div></section>
@@ -1299,14 +1554,15 @@ const targetField = (name, label, v) => `<label class="field"><span>${label}</sp
 
 /* ---------- Sign-in ---------- */
 function signinView() {
-  const offline = !navigator.onLine;
+  const offline = !navigator.onLine, linking = !!localStorage.getItem(LINK_KEY);
   return `<main class="signin">
     <div class="signin-brand">${logoSvg()}<span>${esc(CFG.appName)}</span></div>
     <div><h1 class="signin-title">Track calories and macros, the easy way.</h1>
       <p class="signin-sub" style="margin-top:var(--s3)">Get a daily target in a minute, log meals in a tap and see how your week is going.</p></div>
-    <ul class="points">${['Daily calorie and macro targets', 'Saved meals and quick log', 'Fasting timer', 'Works offline after you sign in'].map((p) => `<li>${ic('check')}${p}</li>`).join('')}</ul>
+    <ul class="points">${['Daily calorie and macro targets', 'Saved meals and quick log', 'Fasting timer', 'Works offline, with or without an account'].map((p) => `<li>${ic('check')}${p}</li>`).join('')}</ul>
     <div class="signin-box">
-      ${offline ? `<p class="notice">${ic('wifi-off')}<span>You're offline. Connect to the internet once to sign in with Google. After that, ${esc(CFG.appName)} works without a connection.</span></p>` : ''}
+      ${linking ? `<p class="notice">${ic('info')}<span>Sign in with Google to move your guest log into your Google account on this device.</span></p>` : ''}
+      ${offline ? `<p class="notice">${ic('wifi-off')}<span>You're offline. You can start as a guest right now, or connect to the internet to sign in with Google.</span></p>` : ''}
       ${CFG.googleClientId
         ? `${offline ? '' : `<button type="button" class="flow-btn" data-act="google-signin" id="gbtn" disabled aria-label="Continue with Google">
             <span class="flow-fill" aria-hidden="true"></span>
@@ -1317,7 +1573,9 @@ function signinView() {
           </button>`}<p id="g-err" class="notice" role="alert" hidden></p>`
         : `<p class="notice">${ic('info')}<span>Google sign-in isn't set up yet. Add your OAuth client ID to <code>config.js</code>.</span></p>`}
       ${!CFG.googleClientId && IS_LOCAL ? `<button type="button" class="btn btn--primary btn--block" data-act="dev-signin">Continue in developer preview</button>` : ''}
-      <p class="fine">Google is used only to sign you in. Your food log stays on this device. <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p>
+      <div class="or" aria-hidden="true"><span>or</span></div>
+      <button type="button" class="btn btn--block btn--tall" data-act="guest-signin">${linking ? 'Back to guest mode' : 'Continue without an account'}</button>
+      <p class="fine">Signing in is optional. As a guest, everything stays on this device and nothing identifies you; you can connect Google later. With Google, it's used only to sign you in. <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p>
     </div>
   </main>`;
 }
@@ -1363,9 +1621,21 @@ async function onGoogleToken(resp) {
   }
 }
 function signIn(acc) {
+  // Connecting Google from guest mode: move the guest log across if the Google account has none here yet.
+  const linkFrom = localStorage.getItem(LINK_KEY);
+  let linkMsg = '';
+  if (linkFrom && acc.provider === 'google') {
+    const srcKey = `macros:data:${linkFrom}`, dstKey = `macros:data:${acc.sub}`, src = localStorage.getItem(srcKey);
+    if (src && !localStorage.getItem(dstKey)) {
+      localStorage.setItem(dstKey, src); localStorage.removeItem(srcKey); localStorage.removeItem(GUEST_KEY);
+      linkMsg = 'Your guest log is now in your Google account';
+    } else if (src) linkMsg = 'This Google account already had a log here, so your guest log was kept separately';
+  }
+  if (acc.provider !== 'guest' || linkFrom) localStorage.removeItem(LINK_KEY);
   account = { ...acc, signedInAt: Date.now() };
   localStorage.setItem(ACCOUNT_KEY, JSON.stringify(account));
   load();
+  if (linkMsg) setTimeout(() => toast(linkMsg), 400);
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
   if (!S.onboarded) ui.ob = { step: 'welcome', units: 'metric' };
   location.hash = 'today';
@@ -1495,6 +1765,7 @@ function afterRender() {
     ui.segFrom = null;
   }
   mountChart();
+  mountWeightChart();
 }
 function mountChart() {
   const ch = $('#cal-chart'); if (!ch) return;
@@ -1565,7 +1836,7 @@ function sheetTo(target, velocity, done) {
 function closeSheet(velocity = 0) {
   if (!sheet || sheet.closing) return;
   const s = sheet; s.closing = true;
-  $('#app').inert = false; $('#dock').inert = false; document.body.classList.remove('sheet-open'); s.scrim.style.pointerEvents = 'none';
+  $('#app').inert = false; $('#dock').inert = false; document.body.classList.remove('sheet-open'); s.scrim.style.pointerEvents = 'none'; s.el.style.pointerEvents = 'none';
   const finish = () => { if (sheet !== s) return; $('#sheet-root').innerHTML = ''; sheet = null; $('#app').inert = false; $('#dock').inert = false; document.body.classList.remove('sheet-open'); if (s.opener && document.contains(s.opener)) s.opener.focus({ preventScroll: true }); };
   if (reduceMotion.matches) { s.el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150 }).onfinish = finish; return; }
   s.h = s.el.getBoundingClientRect().height;
@@ -1955,6 +2226,17 @@ const ACTIONS = {
     ui.segFrom = { name, i: seg.style.getPropertyValue('--i') };
     if (name === 'todayMode') ui.todayMode = val;
     else if (name === 'trendRange') { ui.trendRange = Number(val); ui.trendCustom = null; }
+    else if (name === 'weightUnit') {
+      ui.segFrom = null;
+      const form = $('[data-form="weight"]'), inp = form && form.elements.weight, v = inp ? num(inp.value) : NaN;
+      if (inp && Number.isFinite(v)) inp.value = g1(val === 'lb' ? v / 0.45359237 : v * 0.45359237);
+      S.weightUnit = val; save();
+      const w = form && form.dataset.id ? S.weights.find((x) => x.id === form.dataset.id) : null;
+      const keep = inp ? inp.value : '', date = form ? form.elements.date.value : todayKey();
+      openSheet(weightSheet(w), { label: w ? 'Edit weight' : 'Log weight' });
+      const f2 = $('[data-form="weight"]'); if (f2) { f2.elements.weight.value = keep; f2.elements.date.value = date; }
+      render(); return;
+    }
     else if (name === 'theme') { localStorage.setItem(THEME_KEY, val); }
     else if (name === 'obUnits') { ui.ob.units = val; }
     else if (name === 'logUnit') { ui.segFrom = null; switchUnit(seg, val); return; }
@@ -2101,19 +2383,65 @@ const ACTIONS = {
   'trend-range': (b) => setTrendRange(b.dataset.start, b.dataset.end),
   recalc: () => { ui.ob = Object.assign({ step: 'goal', units: 'metric' }, S.profile ? profileToOb(S.profile) : {}); S.onboarded = false; save(); render(); },
   export: () => {
+    S.lastBackupAt = Date.now(); S.backupSnoozeUntil = 0; save();
     const blob = new Blob([JSON.stringify({ app: CFG.appName, version: 1, exportedAt: new Date().toISOString(), data: S }, null, 2)], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${CFG.appName.toLowerCase()}-backup-${todayKey()}.json`;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     toast('Backup downloaded');
+    if (currentTab() === 'today' && !sheet) render();
   },
+  'water-add': (b) => {
+    const k = b.dataset.day, next = Math.max(0, (S.water[k] || 0) + Number(b.dataset.ml));
+    if (next) S.water[k] = next; else delete S.water[k];
+    save(); haptic(6); render();
+  },
+  'water-goal': () => openSheet(`${sheetHead('Daily water goal')}
+    <div class="range-list" role="radiogroup" aria-label="Goal presets">${[1500, 2000, 2500, 3000].map((v) => `<button type="button" class="chip" role="radio" aria-checked="${S.waterGoal === v}" data-act="water-goal-set" data-ml="${v}">${r0(v)} ml</button>`).join('')}</div>
+    <form class="form" data-form="watergoal" novalidate><label class="field"><span>Custom goal (ml)</span><input name="ml" inputmode="numeric" value="${S.waterGoal}" required><span class="err" hidden>Pick between 500 and 6,000 ml.</span></label>
+    <button type="submit" class="btn btn--primary btn--block">Save goal</button></form>
+    <p class="fine">A common starting point is about 2 litres a day; needs vary with heat, exercise and health.</p>`, { label: 'Daily water goal' }),
+  'water-goal-set': (b) => { S.waterGoal = Number(b.dataset.ml); save(); closeSheet(); render(); toast(`Water goal set to ${r0(S.waterGoal)} ml`); },
+  'weight-add': () => openSheet(weightSheet(null), { label: 'Log weight' }),
+  'weight-edit': (b) => { const w = S.weights.find((x) => x.id === b.dataset.id); if (w) openSheet(weightSheet(w), { label: 'Edit weight' }); },
+  'weight-delete': (b) => {
+    const i = S.weights.findIndex((x) => x.id === b.dataset.id); if (i < 0) return;
+    const [w] = S.weights.splice(i, 1); save(); closeSheet(); render();
+    toast(`Deleted ${fmtWeight(w.kg)} (${fmtShort(w.date)})`, { undo: () => { S.weights.splice(i, 0, w); save(); render(); } });
+  },
+  'toggle-wtable': () => { ui.showWeightTable = !ui.showWeightTable; render(); },
+  'csv-export': () => {
+    const t = todayKey(), first = firstLoggedKey();
+    openSheet(`${sheetHead('Export meals as CSV')}
+      <p class="muted">A spreadsheet of every food you logged: date, meal, food, serving, quantity, calories, protein, carbs and fat.</p>
+      <form class="form" data-form="csv" novalidate>
+        <div class="range-list">${[['Last 7 days', addDays(t, -6)], ['Last 30 days', addDays(t, -29)], ['Everything', first]].map(([l, a]) => `<button type="button" class="chip" data-act="csv-preset" data-start="${a}">${l}</button>`).join('')}</div>
+        <div class="grid2"><label class="field"><span>From</span><input type="date" name="start" value="${addDays(t, -29) < first ? first : addDays(t, -29)}" max="${t}" required></label>
+        <label class="field"><span>To</span><input type="date" name="end" value="${t}" max="${t}" required></label></div>
+        <p class="err" id="csv-err" hidden></p>
+        <button type="submit" class="btn btn--primary btn--block">${ic('download')}Download CSV</button>
+      </form>`, { label: 'Export meals as CSV' });
+  },
+  'csv-preset': (b) => { const f = b.closest('form'); f.elements.start.value = b.dataset.start; f.elements.end.value = todayKey(); },
+  'backup-later': () => { S.backupSnoozeUntil = Date.now() + 3 * 864e5; save(); render(); },
+  'banner-dismiss': (b) => { S.banners = S.banners.filter((x) => x.id !== b.dataset.id); save(); render(); },
   erase: () => openSheet(`${sheetHead('Erase all data?')}<p>This deletes every meal, saved meal, fast and target stored on this device for ${esc(account.email || 'this account')}. It can't be undone.</p><p class="muted">Export a backup first if you might want it back.</p>
     <button type="button" class="btn btn--block btn--danger" data-act="erase-confirm">${ic('trash')}Erase everything</button><button type="button" class="btn btn--block" data-act="close-sheet">Cancel</button>`, { label: 'Erase all data' }),
   'erase-confirm': () => { localStorage.removeItem(dataKey()); S = blankState(); save(); ui.ob = { step: 'welcome', units: 'metric' }; closeSheet(); render(); toast('All data erased'); },
-  signout: () => openSheet(`${sheetHead('Sign out?')}<p>Your log stays on this device and comes back when you sign in again with the same Google account.</p><p class="muted">You'll need an internet connection to sign in again.</p>
+  signout: () => openSheet(`${sheetHead(isGuest() ? 'Leave guest mode?' : 'Sign out?')}${isGuest() ? '<p>Your guest log stays on this device. Choose <b>Continue without an account</b> to come back to it.</p>' : "<p>Your log stays on this device and comes back when you sign in again with the same Google account.</p><p class=\"muted\">You'll need an internet connection to sign in again, or you can continue as a guest.</p>"}
     <button type="button" class="btn btn--block btn--primary" data-act="signout-confirm">${ic('logout')}Sign out</button><button type="button" class="btn btn--block" data-act="close-sheet">Cancel</button>`, { label: 'Sign out' }),
   'signout-confirm': () => {
     try { window.google && window.google.accounts && window.google.accounts.id.disableAutoSelect(); } catch {}
     localStorage.removeItem(ACCOUNT_KEY); account = null; S = null; closeSheet(); location.hash = ''; render();
+  },
+  'guest-signin': () => {
+    let id = localStorage.getItem(GUEST_KEY);
+    if (!id) { id = 'guest-' + uid(); localStorage.setItem(GUEST_KEY, id); }
+    signIn({ sub: id, name: '', given: '', email: '', provider: 'guest' });
+  },
+  'link-google': () => {
+    if (!navigator.onLine) { toast('Connect to the internet to sign in with Google.'); return; }
+    localStorage.setItem(LINK_KEY, account.sub);
+    localStorage.removeItem(ACCOUNT_KEY); account = null; S = null; location.hash = ''; render();
   },
   'google-signin': (b) => {
     if (!tokenClient) return;
@@ -2178,7 +2506,23 @@ document.addEventListener('input', (e) => {
   const next = $('[data-act="ob-next"]'); if (next) next.disabled = !valid;
   if (k === 'age') { const small = e.target.parentElement.querySelector('small'); if (small) small.textContent = ui.ob.age && ui.ob.age < 18 ? 'Under 18? Ask a doctor for targets; these formulas are made for adults.' : 'Between 13 and 100.'; }
 });
-document.addEventListener('change', (e) => {
+document.addEventListener('change', async (e) => {
+  const el = e.target;
+  if (el.dataset && (el.dataset.rem || el.dataset.remTime || el.dataset.remMin) && S) {
+    const t = todayKey(), nowMin = new Date().getHours() * 60 + new Date().getMinutes();
+    if (el.dataset.rem) {
+      const key = el.dataset.rem; S.reminders[key].on = el.checked;
+      // Only ask for permission when a reminder is switched on, and only if the browser hasn't decided yet.
+      if (el.checked && notifyState() === 'default') { try { await Notification.requestPermission(); } catch {} }
+      if (el.checked && S.reminders[key].time && hhmmToMin(S.reminders[key].time) <= nowMin) S.reminderLog[key] = t; // passed today: start tomorrow
+    } else if (el.dataset.remTime) {
+      const key = el.dataset.remTime; S.reminders[key].time = el.value;
+      if (S.reminderLog[key] === t && hhmmToMin(el.value) > nowMin) delete S.reminderLog[key]; // moved later today: fire today
+      else if (hhmmToMin(el.value) <= nowMin) S.reminderLog[key] = t;
+    } else if (el.dataset.remMin) S.reminders[el.dataset.remMin].minutes = Number(el.value);
+    save(); render();
+    return;
+  }
   if (e.target.dataset.actChange !== 'import') return;
   const file = e.target.files && e.target.files[0]; e.target.value = '';
   if (!file) return;
@@ -2187,7 +2531,7 @@ document.addEventListener('change', (e) => {
     if (!d || typeof d.days !== 'object' || !d.targets) throw new Error('bad');
     openSheet(`${sheetHead('Replace data with backup?')}<p>The backup has ${Object.keys(d.days).length} days of meals. Importing replaces what's on this device now.</p>
       <button type="button" class="btn btn--block btn--primary" data-act="import-confirm">${ic('upload')}Import backup</button><button type="button" class="btn btn--block" data-act="close-sheet">Cancel</button>`, { label: 'Import backup' });
-    ACTIONS['import-confirm'] = () => { S = Object.assign(blankState(), d); S.fasting = Object.assign(blankState().fasting, d.fasting || {}); save(); closeSheet(); render(); toast('Backup imported'); };
+    ACTIONS['import-confirm'] = () => { const keepBackup = Date.now(); S = migrate(Object.assign(blankState(), d)); S.lastBackupAt = keepBackup; save(); closeSheet(); render(); toast('Backup restored'); };
   }).catch(() => toast("That file isn't a valid backup."));
 });
 const fieldNum = (form, name) => num(form.elements[name] && form.elements[name].value);
@@ -2234,6 +2578,31 @@ document.addEventListener('submit', (e) => {
     if (bad) { toast('Check the highlighted numbers'); return; }
     if (kind === 'manual') { finishOnboarding(S.profile, vals); }
     else { S.targets = vals; save(); render(); toast('Targets saved'); }
+  } else if (kind === 'watergoal') {
+    const v = fieldNum(form, 'ml');
+    if (showErr(form.elements.ml, !(v >= 500 && v <= 6000))) return;
+    S.waterGoal = Math.round(v); save(); closeSheet(); render(); toast(`Water goal set to ${r0(S.waterGoal)} ml`);
+  } else if (kind === 'weight') {
+    const date = form.elements.date.value, unit = form.dataset.unit, raw = fieldNum(form, 'weight');
+    const kg = unit === 'lb' ? raw * 0.45359237 : raw;
+    const badDate = showErr(form.elements.date, !date || date > todayKey());
+    const badW = showErr(form.elements.weight, !(kg >= 20 && kg <= 350));
+    if (badDate || badW) return;
+    const editId = form.dataset.id;
+    const same = S.weights.find((w) => w.date === date && w.id !== editId);
+    if (editId) { const w = S.weights.find((x) => x.id === editId); if (w) { w.date = date; w.kg = Math.round(kg * 100) / 100; } }
+    else if (same) same.kg = Math.round(kg * 100) / 100;
+    else S.weights.push({ id: uid(), date, kg: Math.round(kg * 100) / 100 });
+    if (same && editId) S.weights = S.weights.filter((w) => w !== same);
+    S.weights.sort((a, b) => a.date.localeCompare(b.date));
+    save(); closeSheet(); render(); toast(`Saved ${fmtWeight(kg)} for ${fmtShort(date)}`);
+  } else if (kind === 'csv') {
+    const a = form.elements.start.value, b = form.elements.end.value, err = $('#csv-err', form);
+    const msg = !a || !b ? 'Pick both dates.' : a > b ? 'The start date must be before the end date.' : '';
+    err.hidden = !msg; err.textContent = msg;
+    if (msg) return;
+    const n = downloadCsv(a, b);
+    if (n) { closeSheet(); toast(`Exported ${n} food entr${n === 1 ? 'y' : 'ies'}`); } else { err.hidden = false; err.textContent = 'No meals logged between those dates.'; }
   } else if (kind === 'trendrange') {
     const a = form.elements.start.value, b = form.elements.end.value, t = todayKey(), err = $('#range-err', form);
     const days = a && b ? Math.round((fromKey(b) - fromKey(a)) / 864e5) + 1 : 0;
@@ -2251,8 +2620,10 @@ document.addEventListener('submit', (e) => {
    Live timers, connectivity, lifecycle
    ========================================================= */
 let lastMinute = -1, lastDay = todayKey();
+let lastReminderCheck = 0;
 setInterval(() => {
   if (!account || !S) return;
+  if (Date.now() - lastReminderCheck > 30000) { lastReminderCheck = Date.now(); checkReminders(); }
   if (todayKey() !== lastDay) { lastDay = todayKey(); if (!sheet) render(); return; }
   const fa = S.fasting.active;
   if (!fa) return;
@@ -2267,6 +2638,7 @@ setInterval(() => {
   if (!S.fasting.notified && el >= fa.plan * 3600e3) {
     S.fasting.notified = true; save(); haptic(30);
     toast(`Fasting goal reached: ${fa.plan} hours`);
+    if (S.reminders.fastGoal.on) notify({ id: 'fastGoal', title: `Fasting goal reached: ${fa.plan} hours`, body: 'Nice work. End your fast in Macros when you eat.' });
   }
   const m = Math.floor(el / 60000);
   if (m !== lastMinute) { lastMinute = m; if (currentTab() === 'fasting' && !sheet) render(); }
@@ -2297,6 +2669,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || IS_LOCAL)
   });
 }
 document.title = `${CFG.appName} — Calorie & Macro Tracker`;
+window.__macrosCheckReminders = () => { lastReminderCheck = Date.now(); checkReminders(); };
 render();
 })();
 </script>

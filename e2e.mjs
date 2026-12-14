@@ -2,7 +2,7 @@
 // fasting, analytics, offline reload, offline first-time sign-in, dark mode.
 // Usage: node e2e.mjs   (needs `node serve.mjs` running on :3000)
 import puppeteer from 'puppeteer-core';
-import { mkdirSync, mkdtempSync, readdirSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const BASE = 'http://localhost:3000/';
@@ -28,7 +28,8 @@ await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile
 await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }, { name: 'prefers-color-scheme', value: 'light' }]);
 
 const shot = async (label, opts = {}) => { n += 1; const f = join(OUT, `screenshot-${n}-${label}.png`); await wait(250); await page.screenshot({ path: f, ...opts }); return f; };
-const click = async (sel) => { await page.waitForSelector(sel, { visible: true, timeout: 5000 }); await page.click(sel); await wait(120); };
+// Scroll the target to the middle first, so the floating dock or a toast at the bottom never covers it.
+const click = async (sel) => { await page.waitForSelector(sel, { visible: true, timeout: 5000 }); await page.$eval(sel, (el) => el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })); await page.click(sel); await wait(120); };
 const text = () => page.evaluate(() => document.body.innerText);
 const type = async (sel, v) => { await page.waitForSelector(sel, { visible: true }); await page.click(sel, { clickCount: 3 }); await page.type(sel, String(v)); };
 
@@ -230,7 +231,7 @@ await wait(400);
 await click('[data-act="signout"]');
 await click('[data-act="signout-confirm"]');
 await wait(300);
-check('Signed out offline: sign-in screen asks for internet once', (await text()).includes("You're offline. Connect to the internet once to sign in"));
+check('Signed out offline: sign-in screen offers guest mode or Google once online', (await text()).includes("You're offline. You can start as a guest right now") && !!(await page.$('[data-act="guest-signin"]')));
 await shot('signin-offline');
 await page.setOfflineMode(false);
 
@@ -320,6 +321,161 @@ await page.waitForFunction(() => { const b = document.querySelector('#off-box');
 const offBox = await page.$eval('#off-box', (el) => el.textContent.trim()).catch(() => '');
 console.log(`INFO  Open Food Facts lookup: ${offBox.slice(0, 120) || '(no response)'}`);
 await click('.sheet-head [data-act="close-sheet"]');
+
+// ================= Quick wins (v11) =================
+const getState = () => page.evaluate(() => JSON.parse(localStorage.getItem('macros:data:dev-preview')));
+const setState = (fn) => page.evaluate((src) => { const k = 'macros:data:dev-preview'; const s = JSON.parse(localStorage.getItem(k)); (0, eval)(src)(s); localStorage.setItem(k, JSON.stringify(s)); }, fn.toString());
+const dlDir = mkdtempSync(join(scratch, 'e2e-dl-'));
+const cdp = await page.createCDPSession();
+await cdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: dlDir });
+const waitFile = async (re) => { for (let i = 0; i < 50; i++) { const f = readdirSync(dlDir).find((x) => re.test(x) && !x.endsWith('.crdownload')); if (f) return join(dlDir, f); await wait(200); } return null; };
+
+// 2. Backup reminder: 8 days without a backup -> banner -> one-tap download clears it
+await setState((s) => { s.createdAt = Date.now() - 8 * 864e5; s.lastBackupAt = null; s.backupSnoozeUntil = 0; });
+await page.goto(BASE + '#today', { waitUntil: 'networkidle0' }); await page.reload({ waitUntil: 'networkidle0' });
+check('Backup banner shows after 7+ days without a backup', (await text()).includes("You haven't made a backup yet"));
+await shot('backup-banner');
+await click('.banner [data-act="export"]');
+const bkFile = await waitFile(/backup.*\.json$/);
+const bk = bkFile ? JSON.parse(readFileSync(bkFile, 'utf8')) : null;
+check('Backup file downloads as valid JSON with the log', !!(bk && bk.data && bk.data.days && Object.keys(bk.data.days).length > 5), bkFile || 'no file');
+check('Banner gone and last backup remembered', !(await page.$('.banner [data-act="export"]')) && !!(await getState()).lastBackupAt);
+// restore from file
+await page.goto(BASE + '#settings', { waitUntil: 'networkidle0' });
+const fileInput = await page.$('input[data-act-change="import"]');
+await fileInput.uploadFile(bkFile);
+await click('[data-act="import-confirm"]');
+await wait(300);
+check('Restore from backup file works', (await getState()).days && Object.keys((await getState()).days).length === Object.keys(bk.data.days).length);
+
+// 4. Water tracker
+await page.goto(BASE + '#today', { waitUntil: 'networkidle0' });
+await click('[data-act="water-add"][data-ml="250"]');
+await click('[data-act="water-add"][data-ml="250"]');
+check('Water: +250 twice = 500 ml', (await getState()).water[today] === 500 && (await page.$eval('[data-water-val]', (el) => el.textContent)) === '500');
+await click('[data-act="water-goal"]');
+await click('[data-act="water-goal-set"][data-ml="2500"]');
+check('Water goal changes to 2,500 ml', (await getState()).waterGoal === 2500 && (await text()).includes('of 2,500 ml'));
+await shot('water-card', { fullPage: true });
+
+// 3. Weight log + chart + table
+await page.goto(BASE + '#trends', { waitUntil: 'networkidle0' });
+await click('[data-act="weight-add"]');
+await type('[data-form="weight"] [name=weight]', '70');
+await click('[data-form="weight"] [type=submit]');
+const yday = await page.evaluate(() => { const d = new Date(); d.setDate(d.getDate() - 3); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });
+await click('[data-act="weight-add"]');
+await page.$eval('[data-form="weight"] [name=date]', (el, v) => { el.value = v; }, yday);
+await type('[data-form="weight"] [name=weight]', '71.2');
+await click('[data-form="weight"] [type=submit]');
+await wait(300);
+check('Weight: two entries draw a trend line', (await getState()).weights.length === 2 && (await page.$$('#w-chart .wdot')).length === 2);
+await shot('weight-chart', { fullPage: true });
+await click('[data-act="toggle-wtable"]');
+check('Weight: table view lists entries', (await page.$$('table.data tbody tr')).length >= 2);
+await click('[data-act="weight-edit"]');
+await type('[data-form="weight"] [name=weight]', '69.5');
+await click('[data-form="weight"] [type=submit]');
+check('Weight: edit saves', (await getState()).weights.some((w) => w.kg === 69.5));
+await click('[data-act="weight-edit"]');
+await click('[data-act="seg"][data-name="weightUnit"][data-val="lb"]');
+check('Weight: lb option converts (69.5 kg = 153.2 lb)', (await page.$eval('[data-form="weight"] [name=weight]', (el) => el.value)) === '153.2');
+await click('[data-act="weight-delete"]');
+await wait(300);
+check('Weight: delete works', (await getState()).weights.length === 1);
+await click('[data-act="toast-undo"]');
+check('Weight: undo restores', (await getState()).weights.length === 2);
+await click('[data-act="toggle-wtable"]');
+await setState((s) => { s.weightUnit = 'kg'; });
+
+// 5. CSV export
+await page.goto(BASE + '#settings', { waitUntil: 'networkidle0' });
+await click('[data-act="csv-export"]');
+await click('[data-act="csv-preset"]:last-of-type');
+await click('[data-form="csv"] [type=submit]');
+const csvFile = await waitFile(/meals-.*\.csv$/);
+const csv = csvFile ? readFileSync(csvFile, 'utf8') : '';
+const stNow = await getState();
+const totalEntries = Object.values(stNow.days).reduce((a, d) => a + (d.entries || []).length, 0);
+check('CSV: UTF-8 BOM, header and CRLF', csv.startsWith('﻿"Date","Meal","Food","Serving","Quantity","kcal","Protein (g)","Carbs (g)","Fat (g)"\r\n'));
+check('CSV: one row per logged food', csv.trim().split('\r\n').length - 1 === totalEntries, `${csv.trim().split('\r\n').length - 1} rows vs ${totalEntries} entries`);
+check('CSV: commas and quotes are quoted ("White rice, cooked")', csv.includes('"White rice, cooked"'));
+console.log('INFO  CSV sample: ' + csv.split('\r\n')[1]);
+
+// 7 + 8. Reminders with notification permission granted
+await browser.defaultBrowserContext().overridePermissions(BASE.replace(/\/$/, ''), ['notifications']);
+await page.goto(BASE + '#settings', { waitUntil: 'networkidle0' });
+await page.reload({ waitUntil: 'networkidle0' });
+const titles = () => page.evaluate(async () => { const r = await navigator.serviceWorker.ready; return (await r.getNotifications()).map((n) => n.title); });
+const slotFree = await page.evaluate((k) => { const s = JSON.parse(localStorage.getItem('macros:data:dev-preview')); const used = (s.days[k] ? s.days[k].entries : []).map((e) => e.slot); return ['breakfast', 'lunch', 'dinner'].find((x) => !used.includes(x)) || null; }, today);
+const hhmmIn = (mins) => page.evaluate((m) => { const d = new Date(Date.now() + m * 60000); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; }, mins);
+if (slotFree) {
+  await page.click(`label.switch:has(input[data-rem="${slotFree}"])`);
+  await wait(300);
+  await page.$eval(`[data-rem-time="${slotFree}"]`, (el, v) => { el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); }, await hhmmIn(1));
+  await wait(300);
+  await shot('reminders-settings', { fullPage: true });
+  console.log(`INFO  waiting up to 2 min for the ${slotFree} reminder (set 1 minute ahead)…`);
+  await page.waitForFunction(async () => { window.__macrosCheckReminders(); const r = await navigator.serviceWorker.ready; return (await r.getNotifications()).some((n) => /Time to log/.test(n.title)); }, { timeout: 130000, polling: 5000 }).catch(() => {});
+  check(`Meal reminder fires as a notification at the set time (${slotFree})`, (await titles()).some((t) => /Time to log/.test(t)), (await titles()).join(' | '));
+} else console.log('INFO  all three meals logged today; meal reminder firing tested via skip path only');
+// skip if the meal is already logged
+const usedSlot = stNow.days[today] && stNow.days[today].entries[0] && stNow.days[today].entries[0].slot;
+if (usedSlot && usedSlot !== 'snack') {
+  await page.evaluate((slot) => { const k = 'macros:data:dev-preview'; const s = JSON.parse(localStorage.getItem(k)); s.reminders[slot] = { on: true, time: '00:00' }; delete s.reminderLog[slot]; localStorage.setItem(k, JSON.stringify(s)); }, usedSlot);
+  await page.reload({ waitUntil: 'networkidle0' });
+  await page.evaluate(() => window.__macrosCheckReminders());
+  await wait(500);
+  check(`Meal reminder skipped when ${usedSlot} is already logged`, !(await titles()).some((t) => t.toLowerCase().includes(usedSlot)));
+}
+// fasting: goal reached -> notification (plus existing toast); heads-up before window ends; start-fast reminder
+await setState((s) => { s.reminders.fastGoal.on = true; s.reminders.fastWindow = { on: true, minutes: 30 }; s.fasting.active = { start: Date.now() - 12 * 3600e3 - 2000, plan: 12 }; s.fasting.notified = false; });
+await page.goto(BASE + '#fasting', { waitUntil: 'networkidle0' }); await page.reload({ waitUntil: 'networkidle0' });
+await wait(2200);
+check('Fasting goal: existing toast still shows', (await page.$eval('#toast', (el) => el.textContent)).includes('Fasting goal reached'));
+check('Fasting goal: notification sent', (await titles()).some((t) => /Fasting goal reached/.test(t)));
+await setState((s) => { const end = Date.now() - (24 - 12) * 3600e3 + 10 * 60e3; s.fasting.active = null; s.fasting.plan = 12; s.fasting.history.push({ start: end - 12 * 3600e3, end, plan: 12 }); delete s.reminderLog.fastWindow; });
+await page.reload({ waitUntil: 'networkidle0' });
+await page.evaluate(() => window.__macrosCheckReminders()); await wait(600);
+check('Fasting: heads-up before eating window ends', (await titles()).some((t) => /Eating window closes/.test(t)));
+await setState((s) => { s.reminders.fastStart = { on: true, time: '00:00' }; delete s.reminderLog.fastStart; });
+await page.reload({ waitUntil: 'networkidle0' });
+await page.evaluate(() => window.__macrosCheckReminders()); await wait(600);
+check('Fasting: start-your-fast reminder', (await titles()).some((t) => /Time to start your fast/.test(t)));
+console.log('INFO  notifications shown: ' + (await titles()).join(' | '));
+
+// 1 + fallback. Guest mode in a fresh profile: no sign-in, offline, banner fallback without permission
+{
+  const ctx = await browser.createBrowserContext();
+  const gp = await ctx.newPage();
+  await gp.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  gp.on('pageerror', (err) => errors.push(String(err)));
+  await gp.goto(BASE, { waitUntil: 'networkidle0' });
+  await gp.click('[data-act="guest-signin"]'); await wait(300);
+  await gp.click('[data-act="ob-go"][data-to="manual"]'); await wait(200);
+  await gp.click('[data-form="manual"] [type=submit]'); await wait(400);
+  const gAcc = await gp.evaluate(() => JSON.parse(localStorage.getItem('macros:account')));
+  check('Guest mode: full app with no sign-in', gAcc.provider === 'guest' && (await gp.evaluate(() => document.body.innerText)).includes('Nothing logged today'));
+  await gp.screenshot({ path: join(OUT, `screenshot-${++n}-guest-today.png`) });
+  await gp.evaluate(() => navigator.serviceWorker.ready); await wait(500);
+  await gp.setOfflineMode(true);
+  await gp.reload({ waitUntil: 'domcontentloaded' }); await wait(800);
+  check('Guest mode: works offline', (await gp.evaluate(() => document.body.innerText)).includes('Offline'));
+  // reminder fallback: no notification permission -> in-app banner
+  await gp.evaluate(() => { const acc = JSON.parse(localStorage.getItem('macros:account')); const k = `macros:data:${acc.sub}`; const s = JSON.parse(localStorage.getItem(k)); s.reminders.dinner = { on: true, time: '00:00' }; s.reminders.lunch = { on: false, time: '12:30' }; s.reminders.breakfast = { on: false, time: '08:00' }; localStorage.setItem(k, JSON.stringify(s)); });
+  await gp.reload({ waitUntil: 'domcontentloaded' }); await wait(500);
+  await gp.evaluate(() => window.__macrosCheckReminders()); await wait(500);
+  check('Reminder falls back to an in-app banner without permission', /Time to log dinner/.test(await gp.evaluate(() => document.body.innerText)));
+  await gp.screenshot({ path: join(OUT, `screenshot-${++n}-reminder-banner.png`) });
+  // leave guest mode offline and come back to the same log
+  await gp.goto(BASE + '#settings', { waitUntil: 'domcontentloaded' }); await wait(400);
+  await gp.click('[data-act="signout"]'); await wait(300); await gp.click('[data-act="signout-confirm"]'); await wait(400);
+  const offTxt2 = await gp.evaluate(() => document.body.innerText);
+  check('Signed-out offline screen still offers guest mode', offTxt2.includes('Continue without an account'));
+  await gp.click('[data-act="guest-signin"]'); await wait(400);
+  check('Returning to guest mode keeps the same log', (await gp.evaluate(() => JSON.parse(localStorage.getItem('macros:account')).sub)) === gAcc.sub && !(await gp.evaluate(() => document.body.innerText)).includes("Let's set your daily targets"));
+  await ctx.close();
+}
 
 // 11. Desktop layout + dark mode
 await page.setViewport({ width: 1280, height: 900, deviceScaleFactor: 1 });

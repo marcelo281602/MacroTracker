@@ -1,5 +1,5 @@
 // Offline app shell. Bump VERSION whenever a cached file changes.
-const VERSION = 'macros-v10';
+const VERSION = 'macros-v11';
 const SHELL = [
   './',
   './index.html',
@@ -64,4 +64,14 @@ self.addEventListener('fetch', (event) => {
       return hit || net;
     }),
   );
+});
+
+// Tapping a reminder opens (or focuses) the app.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = new URL((event.notification.data && event.notification.data.url) || './', self.registration.scope).href;
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+    const open = list.find((c) => c.url.startsWith(self.registration.scope));
+    return open ? open.focus() : self.clients.openWindow(url);
+  }));
 });
