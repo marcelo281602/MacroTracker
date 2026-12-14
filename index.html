@@ -591,7 +591,7 @@ body.sheet-open #toast.show{transform:none}
 /* =========================================================
    Config & tiny helpers
    ========================================================= */
-const APP_VERSION = 'v12';
+const APP_VERSION = 'v13';
 const CFG = Object.assign({ appName: 'Macros', googleClientId: '' }, window.APP_CONFIG || {});
 const IS_LOCAL = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
 const $ = (s, r = document) => r.querySelector(s);
@@ -1075,7 +1075,7 @@ function bigRing(f) {
 /* =========================================================
    Views
    ========================================================= */
-const ui = { todayMode: 'day', dayKey: null, trendRange: 7, trendCustom: null, showTable: false, showWeightTable: false, segFrom: null, ob: { step: 'welcome', units: 'metric' } };
+const ui = { todayMode: 'day', dayKey: null, trendRange: 7, trendCustom: null, showTable: true, showWeightTable: true, segFrom: null, ob: { step: 'welcome', units: 'metric' } };
 const currentTab = () => { const h = location.hash.replace('#', ''); return ['today', 'fasting', 'trends', 'settings'].includes(h) ? h : 'today'; };
 
 function waterKpi(k, week) {
@@ -1399,13 +1399,13 @@ function trendsView() {
     </section>
     <section class="card card--paper" aria-labelledby="cal-h">
       <div class="card-head"><div class="card-label" id="cal-h">Calories per ${n > 30 ? 'week (daily average)' : 'day'}</div>
-        <div class="legend"><span><i></i>Eaten</span><span><s></s>Goal</span><button type="button" class="link link--sm" data-act="toggle-table" aria-expanded="${ui.showTable}">${ui.showTable ? 'Show chart' : 'Show as table'}</button></div></div>
+        <div class="legend">${ui.showTable ? '' : '<span><i></i>Eaten</span><span><s></s>Goal</span>'}<button type="button" class="link link--sm" data-act="toggle-table" aria-expanded="${ui.showTable}">${ui.showTable ? 'Show chart' : 'Show as table'}</button></div></div>
       ${ui.showTable ? calTable(keys) : calChart(keys)}
     </section>
     ${weightCard(keys)}
     <div class="split">
-      <section class="card card--paper" aria-labelledby="mac-h"><div class="card-label" id="mac-h">Macros, daily average vs goal</div>
-        <div style="margin-top:var(--s2)">${macroLine('Protein', t.p, g.protein, logged.length)}${macroLine('Carbs', t.c, g.carbs, logged.length)}${macroLine('Fat', t.f, g.fat, logged.length)}</div>
+      <section class="card card--paper" aria-labelledby="mac-h"><div class="card-label" id="mac-h">Macros and water, daily average vs goal</div>
+        <div style="margin-top:var(--s2)">${macroLine('Protein', t.p, g.protein, logged.length)}${macroLine('Carbs', t.c, g.carbs, logged.length)}${macroLine('Fat', t.f, g.fat, logged.length)}${(() => { const wa = waterAvg(keys); return macroLine('Water', wa.ml, S.waterGoal, wa.days > 0, 'ml', 'millilitres', wa.days ? `Logged on ${wa.days} of ${keys.length} day${keys.length === 1 ? '' : 's'} · goal met on ${wa.met}` : 'No water logged in this range yet. Add it from the Today screen.'); })()}</div>
       </section>
       <section class="card card--stone" aria-labelledby="ins-h"><div class="card-label" id="ins-h">What stands out</div>
         <ul class="insights">${insights(keys, logged, t, proteinDays).map((s) => `<li>${s}</li>`).join('')}</ul></section>
@@ -1522,10 +1522,15 @@ function calTable(keys) {
     ${data.map((d) => `<tr><td>${esc(d.label)}</td><td class="num">${d.logged ? r0(d.kcal) : '–'}</td><td class="num">${d.logged ? r0(d.p) + ' g' : '–'}</td><td class="num">${d.logged ? r0(d.c) + ' g' : '–'}</td><td class="num">${d.logged ? r0(d.f) + ' g' : '–'}</td></tr>`).join('')}
   </tbody></table></div>`;
 }
-function macroLine(label, v, goal, has) {
+function macroLine(label, v, goal, has, unit = 'g', unitWord = 'grams', note = '') {
   const max = Math.max(v, goal) * 1.15 || 1;
-  return `<div class="macro-line"><div class="top-line">${label}<span>${has ? `${r0(v)} g` : '–'} of ${r0(goal)} g</span></div>
-    <div class="hbar" role="img" aria-label="${label}: ${has ? r0(v) : 0} of ${r0(goal)} grams"><i style="width:${has ? (v / max) * 100 : 0}%"></i><b style="left:calc(${(goal / max) * 100}% - 1px)"></b></div></div>`;
+  return `<div class="macro-line"><div class="top-line">${label}<span>${has ? `${r0(v)} ${unit}` : '–'} of ${r0(goal)} ${unit}</span></div>
+    <div class="hbar" role="img" aria-label="${label}: ${has ? r0(v) : 0} of ${r0(goal)} ${unitWord}"><i style="width:${has ? (v / max) * 100 : 0}%"></i><b style="left:calc(${(goal / max) * 100}% - 1px)"></b></div>${note ? `<p class="fine" style="padding:0;margin-top:6px">${note}</p>` : ''}</div>`;
+}
+// Average water on the days water was logged in the range (like the macros, which average logged days).
+function waterAvg(keys) {
+  const ds = keys.map((k) => S.water[k] || 0).filter((v) => v > 0);
+  return { ml: ds.length ? ds.reduce((a, v) => a + v, 0) / ds.length : 0, days: ds.length, met: ds.filter((v) => v >= S.waterGoal).length };
 }
 function insights(keys, logged, t, proteinDays) {
   const g = S.targets, out = [];
