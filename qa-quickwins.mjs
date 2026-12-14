@@ -332,8 +332,8 @@ section = '4 Water';
   check('Goal edited to 2,750 ml', (await getS(pm, 'g_qa')).waterGoal === 2750 && (await body(pm)).includes('of 2,750 ml'));
   await setS(pm, 'g_qa', new Function('s', `s.water['${t}'] = 3500;`));
   await pm.reload({ waitUntil: 'networkidle0' });
-  const bar = await pm.$eval('.water .hbar', (e) => ({ w: e.querySelector('i').style.width, now: e.getAttribute('aria-valuenow'), text: e.getAttribute('aria-valuetext') }));
-  check('Past 100%: shows 3,500, "Goal reached", bar capped at 100%, valid progress values', (await pm.$eval('[data-water-val]', (e) => e.textContent)) === '3,500' && (await body(pm)).includes('Goal reached') && bar.w === '100%' && bar.now === '2750' && bar.text === '3,500 of 2,750 ml', JSON.stringify(bar));
+  const bar = await pm.$eval('.water [role=progressbar]', (e) => ({ now: e.getAttribute('aria-valuenow'), text: e.getAttribute('aria-valuetext'), ring: e.textContent.trim() }));
+  check('Past 100%: shows 3,500, "Goal reached", ring full (127%), valid progress values', (await pm.$eval('[data-water-val]', (e) => e.textContent)) === '3,500' && (await body(pm)).includes('Goal reached') && bar.ring === '127%' && bar.now === '2750' && bar.text === '3,500 of 2,750 ml', JSON.stringify(bar));
   await shot(pm, 'water-over', { fullPage: false });
   await setClock(pm, DAY); await pm.reload({ waitUntil: 'networkidle0' });
   const nextDay = await pm.$eval('[data-water-val]', (e) => e.textContent);
@@ -398,6 +398,13 @@ section = '6 Meal reminders';
   await pg.$eval('[data-rem-time="breakfast"]', (el, v) => { el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); }, hhmm);
   await wait(300);
   check('On/off and time saved per meal', (await getS(pg, 'g_r1')).reminders.breakfast.on === true && (await getS(pg, 'g_r1')).reminders.breakfast.time === hhmm);
+  // the time field must not be redrawn while choosing (a redraw closes the phone's picker)
+  await pg.evaluate(() => { document.querySelector('[data-rem-time="breakfast"]').dataset.qaMark = '1'; });
+  await pg.$eval('[data-rem-time="breakfast"]', (el) => { el.value = '07:15'; el.dispatchEvent(new Event('change', { bubbles: true })); });
+  await wait(300);
+  check('Changing a time does not redraw the field (picker stays open)', await pg.$eval('[data-rem-time="breakfast"]', (el) => el.dataset.qaMark === '1' && el === document.activeElement || el.dataset.qaMark === '1') && (await getS(pg, 'g_r1')).reminders.breakfast.time === '07:15');
+  await pg.$eval('[data-rem-time="breakfast"]', (el, v) => { el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); }, hhmm);
+  await wait(200);
   await setClock(pg, 2 * 60000);
   await go(pg, '#today');
   await pg.evaluate(() => window.__macrosCheckReminders()); await wait(400);
@@ -479,7 +486,8 @@ section = '7 Fasting reminders';
 }
 
 // =====================================================================
-section = '8 Service worker v11';
+section = '8 Service worker upgrade';
+const CUR = (readFileSync('sw.js', 'utf8').match(/VERSION = '(macros-v\d+)'/) || [])[1];
 {
   // Same origin (port 3010) serves the deployed v10 first, then this branch.
   let root = V10_DIR;
@@ -502,12 +510,12 @@ section = '8 Service worker v11';
   check('Old user starts on v10 (cache macros-v10)', v10caches.includes('macros-v10') && v10ver === 'v10', `${v10caches} ${v10ver}`);
   root = process.cwd();
   await pg.reload({ waitUntil: 'networkidle0' });
-  await pg.waitForFunction(() => navigator.serviceWorker.controller && navigator.serviceWorker.controller.scriptURL && caches.keys().then((k) => k.includes('macros-v11')), { timeout: 15000 }).catch(() => {});
+  await pg.waitForFunction((v) => navigator.serviceWorker.controller && caches.keys().then((k) => k.includes(v)), { timeout: 15000 }, CUR).catch(() => {});
   await wait(2500);
   await pg.goto(U + '#settings', { waitUntil: 'networkidle0' }); await wait(500);
   const keys = await pg.evaluate(() => caches.keys());
-  const shownVer = await pg.evaluate(() => document.body.innerText.includes('v11'));
-  check('After one reload the app is v11 and the old cache is deleted', shownVer && keys.length === 1 && keys[0] === 'macros-v11', JSON.stringify(keys));
+  const shownVer = await pg.evaluate((v) => document.body.innerText.includes(v.replace('macros-', '')), CUR);
+  check(`After one reload the app is ${CUR} and the old cache is deleted`, shownVer && keys.length === 1 && keys[0] === CUR, JSON.stringify(keys));
   const d = await pg.evaluate(() => JSON.parse(localStorage.getItem('macros:data:g_up')));
   check('Old log intact after the upgrade (all 11 days, same entries) and the v11 screens load it', Object.keys(d.days).length === 11 && Object.values(d.days).every((x) => x.entries.length >= 1) && (await body(pg)).includes('Reminders') && (await body(pg)).includes('Last backup'));
   await pg.setOfflineMode(true);

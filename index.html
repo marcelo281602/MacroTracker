@@ -490,7 +490,20 @@ body.sheet-open #toast.show{transform:none}
 .banner-row>span{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--c-track)}
 .banner-row .icon-btn{margin:-8px -10px 0 0}
 .water-row{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);flex-wrap:wrap}
-.water-btns{display:flex;gap:var(--s2);flex-wrap:wrap;margin-top:var(--s4)}
+.water-btns{display:flex;gap:6px;flex-wrap:wrap}
+.water-btns .btn--sm{padding:0 10px;gap:2px}
+.kpi.water .card-head{flex-wrap:nowrap}
+.kpi.water .card-head .link{white-space:nowrap}
+/* phones: water spans the full row under the four macro cards */
+.kpis--5 .kpi.water{grid-column:1 / -1}
+/* wider screens: water is one horizontal row under the macro cards */
+@media (min-width:760px){
+  .kpis--5 .kpi.water{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;column-gap:var(--s8);align-items:center;row-gap:var(--s2)}
+  .kpi.water .card-head{grid-column:1 / -1}
+  .kpi.water .kpi-value{grid-column:1;margin-top:var(--s1)}
+  .kpi.water .kpi-row{grid-column:2;margin:0;gap:var(--s6);justify-content:flex-start}
+  .kpi.water .card-foot{grid-column:3;margin:0;padding:0;border-top:0}
+}
 .wplot{position:relative;height:190px;margin:0 8px 0 42px}
 .wsvg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .wline{fill:none;stroke:var(--c-hi);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
@@ -578,7 +591,7 @@ body.sheet-open #toast.show{transform:none}
 /* =========================================================
    Config & tiny helpers
    ========================================================= */
-const APP_VERSION = 'v11';
+const APP_VERSION = 'v12';
 const CFG = Object.assign({ appName: 'Macros', googleClientId: '' }, window.APP_CONFIG || {});
 const IS_LOCAL = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
 const $ = (s, r = document) => r.querySelector(s);
@@ -1065,19 +1078,22 @@ function bigRing(f) {
 const ui = { todayMode: 'day', dayKey: null, trendRange: 7, trendCustom: null, showTable: false, showWeightTable: false, segFrom: null, ob: { step: 'welcome', units: 'metric' } };
 const currentTab = () => { const h = location.hash.replace('#', ''); return ['today', 'fasting', 'trends', 'settings'].includes(h) ? h : 'today'; };
 
-function waterCard(k) {
-  const ml = S.water[k] || 0, goal = S.waterGoal, pct = Math.min(1, ml / goal);
-  return `<section class="card card--paper water" aria-labelledby="wt-h">
+function waterKpi(k, week) {
+  const goal = S.waterGoal;
+  let ml = S.water[k] || 0;
+  if (week) { const ds = lastN(k, 7).map((x) => S.water[x] || 0).filter((v) => v > 0); ml = ds.length ? ds.reduce((a, v) => a + v, 0) / ds.length : 0; }
+  const pct = ml / goal;
+  return `<article class="card card--paper kpi water" aria-labelledby="wt-h">
     <div class="card-head"><div class="card-label" id="wt-h">Water</div><button type="button" class="link link--sm" data-act="water-goal">Goal ${r0(goal)} ml</button></div>
-    <div class="water-row"><div class="kpi-value" style="margin-top:var(--s3)"><span class="num" data-water-val>${r0(ml)}</span><span class="unit">of ${r0(goal)} ml</span></div>
-      ${ml >= goal ? badge('pos', 'Goal reached', '') : badge('flat', `${r0(Math.max(0, goal - ml))} ml to go`)}</div>
-    <div class="hbar" role="progressbar" aria-label="Water today" aria-valuemin="0" aria-valuemax="${goal}" aria-valuenow="${Math.min(ml, goal)}" aria-valuetext="${r0(ml)} of ${r0(goal)} ml" style="margin-top:var(--s3)"><i style="width:${pct * 100}%"></i></div>
-    <div class="water-btns">
-      <button type="button" class="btn btn--sm" data-act="water-add" data-ml="250" data-day="${k}">${ic('plus')}250 ml</button>
-      <button type="button" class="btn btn--sm" data-act="water-add" data-ml="500" data-day="${k}">${ic('plus')}500 ml</button>
+    <div class="kpi-value"><span class="num" data-water-val>${r0(ml)}</span><span class="unit">ml</span></div>
+    <div class="kpi-row"><div class="kpi-text">${ml >= goal ? badge('pos', 'Goal reached', '') : badge('flat', `${Math.round(pct * 100)}%`)}<div class="kpi-caption">${week ? `avg a day, goal ${r0(goal)} ml` : `of ${r0(goal)} ml goal`}</div></div>
+      <div class="kpi-viz water-pb" role="progressbar" aria-label="${week ? 'Water, daily average' : 'Water today'}" aria-valuemin="0" aria-valuemax="${goal}" aria-valuenow="${Math.round(Math.min(ml, goal))}" aria-valuetext="${r0(ml)} of ${r0(goal)} ml">${ringMini(pct)}</div></div>
+    ${week ? `<div class="card-foot"><span class="kpi-caption">Add water in the Day view</span></div>` : `<div class="card-foot water-btns">
+      <button type="button" class="btn btn--sm" data-act="water-add" data-ml="250" data-day="${k}" aria-label="Add 250 ml">${ic('plus')}250</button>
+      <button type="button" class="btn btn--sm" data-act="water-add" data-ml="500" data-day="${k}" aria-label="Add 500 ml">${ic('plus')}500</button>
       <button type="button" class="btn btn--sm" data-act="water-add" data-ml="-250" data-day="${k}" ${ml ? '' : 'disabled'} aria-label="Remove 250 ml">−250</button>
-    </div>
-  </section>`;
+    </div>`}
+  </article>`;
 }
 // Text starting with = + - @ would run as a formula in Excel/Sheets, so it gets a leading apostrophe.
 const csvCell = (v) => { let t = String(v ?? ''); if (typeof v === 'string' && /^[=+\-@\t\r]/.test(t)) t = "'" + t; return `"${t.replace(/"/g, '""')}"`; };
@@ -1142,9 +1158,12 @@ function checkReminders() {
     }
   }
 }
+function remStatusText() {
+  const st = notifyState();
+  return st === 'granted' ? 'Notifications are allowed.' : st === 'denied' ? 'Notifications are blocked in your browser settings, so reminders will show as a banner in the app instead.' : st === 'unsupported' ? "This browser can't show notifications, so reminders will show as a banner in the app." : "When you turn one on, we'll ask to show notifications.";
+}
 function remindersCard() {
-  const R = S.reminders, st = notifyState();
-  const status = st === 'granted' ? 'Notifications are allowed.' : st === 'denied' ? 'Notifications are blocked in your browser settings, so reminders will show as a banner in the app instead.' : st === 'unsupported' ? "This browser can't show notifications, so reminders will show as a banner in the app." : "When you turn one on, we'll ask to show notifications.";
+  const R = S.reminders, status = `<span id="rem-status">${remStatusText()}</span>`;
   const row = (key, label, extra) => `<div class="rem-row"><label class="switch"><input type="checkbox" data-rem="${key}" ${R[key].on ? 'checked' : ''}><span class="switch-ui" aria-hidden="true"></span><span>${label}</span></label>${extra || ''}</div>`;
   const timeIn = (key) => `<input type="time" class="rem-time" data-rem-time="${key}" value="${R[key].time}" aria-label="${key} reminder time" ${R[key].on ? '' : 'disabled'}>`;
   return `<section class="card card--paper" aria-labelledby="rm-h"><div class="card-label" id="rm-h">Reminders</div>
@@ -1203,9 +1222,8 @@ function todayView() {
     </div>
     ${reminderBanners()}
     ${backupBanner()}
-    <section class="kpis" aria-label="${week ? 'Daily averages, last 7 days' : 'Totals for the day'}">${kpiCards(k, week)}</section>
+    <section class="kpis kpis--5" aria-label="${week ? 'Daily averages, last 7 days' : 'Totals for the day'}">${kpiCards(k, week)}${waterKpi(k, week)}</section>
     ${scoreCard(k, week)}
-    ${week ? '' : waterCard(k)}
     ${week ? weekSummary(k) : mealsCard(k)}
   </div>`;
 }
@@ -1384,6 +1402,7 @@ function trendsView() {
         <div class="legend"><span><i></i>Eaten</span><span><s></s>Goal</span><button type="button" class="link link--sm" data-act="toggle-table" aria-expanded="${ui.showTable}">${ui.showTable ? 'Show chart' : 'Show as table'}</button></div></div>
       ${ui.showTable ? calTable(keys) : calChart(keys)}
     </section>
+    ${weightCard(keys)}
     <div class="split">
       <section class="card card--paper" aria-labelledby="mac-h"><div class="card-label" id="mac-h">Macros, daily average vs goal</div>
         <div style="margin-top:var(--s2)">${macroLine('Protein', t.p, g.protein, logged.length)}${macroLine('Carbs', t.c, g.carbs, logged.length)}${macroLine('Fat', t.f, g.fat, logged.length)}</div>
@@ -1391,7 +1410,6 @@ function trendsView() {
       <section class="card card--stone" aria-labelledby="ins-h"><div class="card-label" id="ins-h">What stands out</div>
         <ul class="insights">${insights(keys, logged, t, proteinDays).map((s) => `<li>${s}</li>`).join('')}</ul></section>
     </div>
-    ${weightCard(keys)}
   </div>`;
 }
 const fmtWeight = (kg, unit = S.weightUnit) => unit === 'lb' ? `${g1(kg / 0.45359237)} lb` : `${g1(kg)} kg`;
@@ -2546,7 +2564,12 @@ document.addEventListener('change', async (e) => {
       if (S.reminderLog[key] === t && hhmmToMin(el.value) > nowMin) delete S.reminderLog[key]; // moved later today: fire today
       else if (hhmmToMin(el.value) <= nowMin) S.reminderLog[key] = t;
     } else if (el.dataset.remMin) S.reminders[el.dataset.remMin].minutes = Number(el.value);
-    save(); render();
+    // Update in place: re-rendering here would close the native time picker after the first digit.
+    if (el.dataset.rem) {
+      $$(`[data-rem-time="${el.dataset.rem}"],[data-rem-min="${el.dataset.rem}"]`).forEach((i) => { i.disabled = !el.checked; });
+      const stEl = $('#rem-status'); if (stEl) stEl.textContent = remStatusText();
+    }
+    save();
     return;
   }
   if (e.target.dataset.actChange !== 'import') return;
