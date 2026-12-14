@@ -501,7 +501,7 @@ body.sheet-open #toast.show{transform:none}
 .wlab--hi{top:8px}.wlab--lo{bottom:8px}
 .wchart .axis{margin:0 8px 0 42px}
 .rem-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;column-gap:var(--s3);row-gap:var(--s1);min-height:52px;padding:var(--s1) 0;border-top:1px dashed var(--c-dash)}
-.rem-row .switch{flex:1 1 210px}
+.rem-row .switch{flex:1 1 auto;min-width:0}
 .rem-row .rem-time{margin-left:auto}
 .rem-row:first-of-type{border-top:0}
 .rem-time{height:40px;padding:0 var(--s3);border-radius:12px;border:0;background:var(--field-bg);box-shadow:inset 0 0 0 1px var(--field-border);color:var(--ink);font-size:16px}
@@ -1071,7 +1071,7 @@ function waterCard(k) {
     <div class="card-head"><div class="card-label" id="wt-h">Water</div><button type="button" class="link link--sm" data-act="water-goal">Goal ${r0(goal)} ml</button></div>
     <div class="water-row"><div class="kpi-value" style="margin-top:var(--s3)"><span class="num" data-water-val>${r0(ml)}</span><span class="unit">of ${r0(goal)} ml</span></div>
       ${ml >= goal ? badge('pos', 'Goal reached', '') : badge('flat', `${r0(Math.max(0, goal - ml))} ml to go`)}</div>
-    <div class="hbar" role="progressbar" aria-label="Water today" aria-valuemin="0" aria-valuemax="${goal}" aria-valuenow="${ml}" style="margin-top:var(--s3)"><i style="width:${pct * 100}%"></i></div>
+    <div class="hbar" role="progressbar" aria-label="Water today" aria-valuemin="0" aria-valuemax="${goal}" aria-valuenow="${Math.min(ml, goal)}" aria-valuetext="${r0(ml)} of ${r0(goal)} ml" style="margin-top:var(--s3)"><i style="width:${pct * 100}%"></i></div>
     <div class="water-btns">
       <button type="button" class="btn btn--sm" data-act="water-add" data-ml="250" data-day="${k}">${ic('plus')}250 ml</button>
       <button type="button" class="btn btn--sm" data-act="water-add" data-ml="500" data-day="${k}">${ic('plus')}500 ml</button>
@@ -1079,7 +1079,8 @@ function waterCard(k) {
     </div>
   </section>`;
 }
-const csvCell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+// Text starting with = + - @ would run as a formula in Excel/Sheets, so it gets a leading apostrophe.
+const csvCell = (v) => { let t = String(v ?? ''); if (typeof v === 'string' && /^[=+\-@\t\r]/.test(t)) t = "'" + t; return `"${t.replace(/"/g, '""')}"`; };
 function downloadCsv(start, end) {
   const order = Object.fromEntries(SLOTS.map((x, i) => [x.id, i]));
   const rows = [['Date', 'Meal', 'Food', 'Serving', 'Quantity', 'kcal', 'Protein (g)', 'Carbs (g)', 'Fat (g)']];
@@ -1397,49 +1398,55 @@ const fmtWeight = (kg, unit = S.weightUnit) => unit === 'lb' ? `${g1(kg / 0.4535
 const toUnit = (kg, unit = S.weightUnit) => unit === 'lb' ? kg / 0.45359237 : kg;
 function weightCard(keys) {
   const a = keys[0], b = keys[keys.length - 1];
-  let pts = S.weights.filter((w) => w.date >= a && w.date <= b);
-  const all = pts.length < 2 && S.weights.length >= 2;
-  if (all) pts = S.weights.slice(-30);
+  const pts = S.weights.filter((w) => w.date >= a && w.date <= b);
   const last = S.weights[S.weights.length - 1];
   const change = pts.length >= 2 ? pts[pts.length - 1].kg - pts[0].kg : null;
+  const rangeTxt = a === b ? fmtShort(a) : `${fmtShort(a)} – ${fmtShort(b)}`;
   return `<section class="card card--paper" aria-labelledby="wg-h">
     <div class="card-head"><div class="card-label" id="wg-h">Weight</div>
       <div class="legend">${S.weights.length ? `<button type="button" class="link link--sm" data-act="toggle-wtable" aria-expanded="${ui.showWeightTable}">${ui.showWeightTable ? 'Show chart' : 'Show as table'}</button>` : ''}<button type="button" class="btn btn--sm" data-act="weight-add">${ic('plus')}Log weight</button></div></div>
     ${!S.weights.length ? `<p class="empty">Log your weight once or twice a week, same time of day, to see your trend here.</p>` : `
-      <div class="water-row" style="margin-top:var(--s3)"><div class="kpi-value" style="margin-top:0"><span class="num">${g1(toUnit(last.kg))}</span><span class="unit">${S.weightUnit}, ${esc(fmtShort(last.date))}</span></div>
-        ${change != null ? badge('flat', `${change > 0 ? '+' : change < 0 ? '−' : ''}${fmtWeight(Math.abs(change))} ${all ? 'overall' : 'in this range'}`) : ''}</div>
-      ${ui.showWeightTable ? weightTable() : weightChart(pts, all)}`}
+      <div class="water-row" style="margin-top:var(--s3)"><div class="kpi-value" style="margin-top:0"><span class="num">${g1(toUnit(last.kg))}</span><span class="unit">${S.weightUnit}, latest (${esc(fmtShort(last.date))})</span></div>
+        ${change != null ? badge('flat', `${change > 0 ? '+' : change < 0 ? '−' : ''}${fmtWeight(Math.abs(change))} in this range`) : ''}</div>
+      ${!pts.length ? `<p class="empty">No weight entries between ${esc(rangeTxt)}. Pick a wider range or log your weight.</p>` : ui.showWeightTable ? weightTable(pts) : weightChart(pts)}`}
   </section>`;
 }
-function weightChart(pts, all) {
-  if (pts.length < 2) return `<p class="empty">Add one more entry to draw your trend line.</p>`;
-  const W = 600, H = 190, PX = 14, PY = 16;
+function weightChart(pts) {
+  const W = 600, H = 190, PY = 16;
   const vals = pts.map((p) => toUnit(p.kg));
   let lo = Math.min(...vals), hi = Math.max(...vals);
   if (hi - lo < 2) { const mid = (hi + lo) / 2; lo = mid - 1; hi = mid + 1; }
-  const t0 = fromKey(pts[0].date).getTime(), t1 = fromKey(pts[pts.length - 1].date).getTime(), span = Math.max(1, t1 - t0);
-  const xy = pts.map((p, i) => [PX + ((fromKey(p.date).getTime() - t0) / span) * (W - 2 * PX), PY + (1 - (vals[i] - lo) / (hi - lo)) * (H - 2 * PY)]);
+  const t0 = fromKey(pts[0].date).getTime(), t1 = fromKey(pts[pts.length - 1].date).getTime(), span = t1 - t0;
+  const xy = pts.map((p, i) => [span ? ((fromKey(p.date).getTime() - t0) / span) * W : W / 2, PY + (1 - (vals[i] - lo) / (hi - lo)) * (H - 2 * PY)]);
   const path = xy.map((q, i) => `${i ? 'L' : 'M'}${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join(' ');
-  return `<div class="chart wchart" id="w-chart" role="img" aria-label="Weight trend line from ${esc(fmtShort(pts[0].date))} to ${esc(fmtShort(pts[pts.length - 1].date))}, ${fmtWeight(pts[0].kg)} to ${fmtWeight(pts[pts.length - 1].kg)}. Use Show as table for every entry.">
+  return `<div class="chart wchart" id="w-chart" role="img" aria-label="Weight ${pts.length === 1 ? `on ${esc(fmtShort(pts[0].date))}: ${fmtWeight(pts[0].kg)}` : `trend from ${esc(fmtShort(pts[0].date))} to ${esc(fmtShort(pts[pts.length - 1].date))}, ${fmtWeight(pts[0].kg)} to ${fmtWeight(pts[pts.length - 1].kg)}`}. Use Show as table for every entry.">
     <div class="chart-tip" hidden></div>
     <div class="wplot"><span class="wlab wlab--hi">${g1(hi)}</span><span class="wlab wlab--lo">${g1(lo)}</span>
       <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="wsvg" aria-hidden="true">
         <line x1="0" x2="${W}" y1="${PY}" y2="${PY}" class="wgrid"/><line x1="0" x2="${W}" y1="${H - PY}" y2="${H - PY}" class="wgrid"/>
-        <path d="${path}" class="wline" vector-effect="non-scaling-stroke"/>
+        ${pts.length > 1 ? `<path d="${path}" class="wline" vector-effect="non-scaling-stroke"/>` : ''}
       </svg>
       ${xy.map((q, i) => `<span class="wdot" data-i="${i}" data-tip="${esc(`<b>${fmtShort(pts[i].date)}</b><br>${fmtWeight(pts[i].kg)}`)}" style="left:${(q[0] / W) * 100}%;top:${(q[1] / H) * 100}%"></span>`).join('')}
     </div>
-    <div class="axis"><span>${esc(fmtShort(pts[0].date))}</span>${all ? '<span>All entries</span>' : ''}<span>${esc(fmtShort(pts[pts.length - 1].date))}</span></div>
+    <div class="axis">${pts.length === 1 ? `<span style="margin:0 auto">${esc(fmtShort(pts[0].date))}</span>` : `<span>${esc(fmtShort(pts[0].date))}</span><span>${pts.length} entries</span><span>${esc(fmtShort(pts[pts.length - 1].date))}</span>`}</div>
+    ${pts.length === 1 ? '<p class="hint" style="margin-top:var(--s2)">Add another entry in this range to see your trend line.</p>' : ''}
   </div>`;
 }
-function weightTable() {
-  const rows = [...S.weights].reverse();
+function weightTable(pts) {
+  const rows = [...pts].reverse();
   return `<div class="table-wrap"><table class="data"><thead><tr><th scope="col">Date</th><th scope="col">Weight</th><th scope="col">Change</th><th scope="col"><span class="sr-only">Edit</span></th></tr></thead><tbody>
-    ${rows.map((w, i) => { const prev = rows[i + 1]; const ch = prev ? w.kg - prev.kg : null; return `<tr><td>${esc(fmtShort(w.date))}</td><td class="num">${fmtWeight(w.kg)}</td><td class="num">${ch == null ? '–' : `${ch > 0 ? '+' : ch < 0 ? '−' : ''}${fmtWeight(Math.abs(ch))}`}</td><td><button type="button" class="link link--sm" data-act="weight-edit" data-id="${w.id}">Edit</button></td></tr>`; }).join('')}
+    ${rows.map((w) => {
+      // change vs the previous entry overall, so the first row in the range still shows its real change
+      const i = S.weights.indexOf(w), prev = i > 0 ? S.weights[i - 1] : null, ch = prev ? w.kg - prev.kg : null;
+      return `<tr><td>${esc(fmtShort(w.date))}</td><td class="num">${fmtWeight(w.kg)}</td><td class="num">${ch == null ? '–' : `${ch > 0 ? '+' : ch < 0 ? '−' : ''}${fmtWeight(Math.abs(ch))}`}</td><td><button type="button" class="link link--sm" data-act="weight-edit" data-id="${w.id}">Edit</button></td></tr>`;
+    }).join('')}
   </tbody></table></div>`;
 }
+// The exact kg behind the weight field, so switching kg <-> lb never drifts (70 kg -> 154.3 lb -> 70 kg).
+let wDraftKg = null;
 function weightSheet(w) {
   const unit = S.weightUnit;
+  wDraftKg = w ? w.kg : null;
   return `${sheetHead(w ? 'Edit weight' : 'Log weight')}
     ${segmented('weightUnit', [['kg', 'kg'], ['lb', 'lb']], unit)}
     <form class="form" data-form="weight" data-unit="${unit}" ${w ? `data-id="${w.id}"` : ''} novalidate>
@@ -1623,19 +1630,19 @@ async function onGoogleToken(resp) {
 function signIn(acc) {
   // Connecting Google from guest mode: move the guest log across if the Google account has none here yet.
   const linkFrom = localStorage.getItem(LINK_KEY);
-  let linkMsg = '';
+  let linkMsg = null;
   if (linkFrom && acc.provider === 'google') {
     const srcKey = `macros:data:${linkFrom}`, dstKey = `macros:data:${acc.sub}`, src = localStorage.getItem(srcKey);
     if (src && !localStorage.getItem(dstKey)) {
       localStorage.setItem(dstKey, src); localStorage.removeItem(srcKey); localStorage.removeItem(GUEST_KEY);
-      linkMsg = 'Your guest log is now in your Google account';
-    } else if (src) linkMsg = 'This Google account already had a log here, so your guest log was kept separately';
+      linkMsg = { title: 'Your guest log moved to your Google account', body: `Everything you logged as a guest is now saved under ${acc.email || 'your Google account'} on this device. Nothing was lost.` };
+    } else if (src) linkMsg = { title: 'Your guest log was kept separately', body: 'This Google account already had its own log on this device, so nothing was merged or deleted. To see your guest log again: Settings → Sign out → Continue without an account.' };
   }
   if (acc.provider !== 'guest' || linkFrom) localStorage.removeItem(LINK_KEY);
   account = { ...acc, signedInAt: Date.now() };
   localStorage.setItem(ACCOUNT_KEY, JSON.stringify(account));
   load();
-  if (linkMsg) setTimeout(() => toast(linkMsg), 400);
+  if (linkMsg) { S.banners = [{ id: `link-${Date.now()}`, icon: 'info', ...linkMsg }, ...S.banners]; save(); }
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
   if (!S.onboarded) ui.ob = { step: 'welcome', units: 'metric' };
   location.hash = 'today';
@@ -1936,21 +1943,35 @@ function foodRow(f, src, id) {
 }
 const offMemo = new Map();
 let offTimer = 0;
+// Open Food Facts' search service (search.openfoodfacts.org). Its older cgi/search.pl now blocks
+// anonymous browser requests (503 "Page accessible to users with an Open Food Facts account").
 async function offSearch(q) {
   const key = q.trim().toLowerCase();
   if (offMemo.has(key)) return offMemo.get(key);
-  const ctrl = new AbortController(); const tm = setTimeout(() => ctrl.abort(), 7000);
+  const ctrl = new AbortController(); const tm = setTimeout(() => ctrl.abort(), 8000);
   try {
-    const url = `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(key)}&search_simple=1&action=process&json=1&page_size=12&fields=code,product_name,brands,nutriments`;
+    const url = `https://search.openfoodfacts.org/search?q=${encodeURIComponent(key)}&page_size=20&fields=code,product_name,brands,nutriments`;
     const r = await fetch(url, { signal: ctrl.signal });
     if (!r.ok) { const e = new Error('off'); e.status = r.status; throw e; }
     const j = await r.json();
-    const out = (j.products || []).map((pr) => {
+    const seen = new Set();
+    const out = (j.hits || j.products || []).map((pr) => {
       const n = pr.nutriments || {};
       const kcal = n['energy-kcal_100g'] != null ? Number(n['energy-kcal_100g']) : n.energy_100g != null ? Number(n.energy_100g) / 4.184 : NaN;
-      if (!pr.product_name || !Number.isFinite(kcal)) return null;
-      const brand = (pr.brands || '').split(',')[0].trim();
-      return { id: 'off-' + pr.code, name: brand && !pr.product_name.toLowerCase().includes(brand.toLowerCase()) ? `${pr.product_name} · ${brand}` : pr.product_name, serving: '100 g', g: 100, kcal, p: Number(n.proteins_100g) || 0, c: Number(n.carbohydrates_100g) || 0, f: Number(n.fat_100g) || 0, src: 'off' };
+      const p = Number(n.proteins_100g) || 0, c = Number(n.carbohydrates_100g) || 0, f = Number(n.fat_100g) || 0;
+      const name = String(pr.product_name || '').trim();
+      if (!name || !Number.isFinite(kcal) || kcal < 0 || kcal > 900) return null;
+      // Crowd-sourced data: drop entries whose calories don't roughly match their macros (4/4/9 kcal per g).
+      const est = 4 * p + 4 * c + 9 * f;
+      if (est > 20 && Math.abs(kcal - est) / est > 0.35) return null;
+      const rawBrand = Array.isArray(pr.brands) ? pr.brands[0] : String(pr.brands || '').split(',')[0];
+      let brand = String(rawBrand || '').replace(/^[a-z]{2}:/, '').trim();
+      if (/^[a-z0-9-]+$/.test(brand)) brand = brand.split('-').filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(' '); // tag slug -> 'Lucky Me'
+      const label = brand && !name.toLowerCase().includes(brand.toLowerCase()) ? `${name} · ${brand}` : name;
+      const dupe = `${label.toLowerCase()}|${Math.round(kcal)}`;
+      if (seen.has(dupe)) return null;
+      seen.add(dupe);
+      return { id: 'off-' + pr.code, name: label, serving: '100 g', g: 100, kcal, p, c, f, src: 'off' };
     }).filter(Boolean).slice(0, 8);
     offMemo.set(key, out);
     return out;
@@ -2228,13 +2249,13 @@ const ACTIONS = {
     else if (name === 'trendRange') { ui.trendRange = Number(val); ui.trendCustom = null; }
     else if (name === 'weightUnit') {
       ui.segFrom = null;
-      const form = $('[data-form="weight"]'), inp = form && form.elements.weight, v = inp ? num(inp.value) : NaN;
-      if (inp && Number.isFinite(v)) inp.value = g1(val === 'lb' ? v / 0.45359237 : v * 0.45359237);
+      const form = $('[data-form="weight"]');
+      const draft = wDraftKg, date = form ? form.elements.date.value : todayKey();
       S.weightUnit = val; save();
       const w = form && form.dataset.id ? S.weights.find((x) => x.id === form.dataset.id) : null;
-      const keep = inp ? inp.value : '', date = form ? form.elements.date.value : todayKey();
       openSheet(weightSheet(w), { label: w ? 'Edit weight' : 'Log weight' });
-      const f2 = $('[data-form="weight"]'); if (f2) { f2.elements.weight.value = keep; f2.elements.date.value = date; }
+      wDraftKg = draft;
+      const f2 = $('[data-form="weight"]'); if (f2) { f2.elements.weight.value = draft != null ? g1(toUnit(draft, val)) : ''; f2.elements.date.value = date; }
       render(); return;
     }
     else if (name === 'theme') { localStorage.setItem(THEME_KEY, val); }
@@ -2497,6 +2518,11 @@ document.addEventListener('keydown', (e) => {
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('label.btn[role="button"]')) { e.preventDefault(); e.target.querySelector('input[type=file]').click(); }
 });
 document.addEventListener('input', (e) => {
+  if (e.target.matches && e.target.matches('[data-form="weight"] [name=weight]')) {
+    const v = num(e.target.value), unit = e.target.form.dataset.unit;
+    wDraftKg = Number.isFinite(v) ? (unit === 'lb' ? v * 0.45359237 : v) : null;
+    return;
+  }
   const k = e.target.dataset && e.target.dataset.ob;
   if (!k) return;
   ui.ob[k] = k === 'age' ? (e.target.value === '' ? null : Math.round(num(e.target.value))) : e.target.value;
@@ -2584,7 +2610,8 @@ document.addEventListener('submit', (e) => {
     S.waterGoal = Math.round(v); save(); closeSheet(); render(); toast(`Water goal set to ${r0(S.waterGoal)} ml`);
   } else if (kind === 'weight') {
     const date = form.elements.date.value, unit = form.dataset.unit, raw = fieldNum(form, 'weight');
-    const kg = unit === 'lb' ? raw * 0.45359237 : raw;
+    // Unchanged field: keep the exact stored kg (no kg/lb rounding drift). Typed value: convert it.
+    const kg = wDraftKg != null && form.elements.weight.value === g1(toUnit(wDraftKg, unit)) ? wDraftKg : unit === 'lb' ? raw * 0.45359237 : raw;
     const badDate = showErr(form.elements.date, !date || date > todayKey());
     const badW = showErr(form.elements.weight, !(kg >= 20 && kg <= 350));
     if (badDate || badW) return;
